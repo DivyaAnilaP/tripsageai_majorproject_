@@ -1,0 +1,37 @@
+project_id = "orobnqtvxmjuicwsrnvf"
+
+[functions.generate-itinerary]
+verify_jwt = false
+
+[functions.get-weather]
+verify_jwt = false
+
+[functions.track-train]
+verify_jwt = false
+
+[functions.track-flight]
+verify_jwt = false
+
+[functions.export-itinerary-pdf]
+verify_jwt = false
+
+[functions.generate-pdf]
+verify_jwt = false
+
+[functions.send-otp]
+verify_jwt = false
+
+[functions.verify-otp]
+verify_jwt = false
+
+[functions.send-notification]
+verify_jwt = false
+
+[functions.fetch-destination-image]
+verify_jwt = false
+
+[functions.subscribe-newsletter]
+verify_jwt = false
+
+[functions.send-shared-notification]
+verify_jwt = false

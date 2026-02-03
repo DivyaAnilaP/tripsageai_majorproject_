@@ -1,0 +1,158 @@
+import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+
+/* ================= IMAGE LANDMARK MAP (INDIA ONLY) ================= */
+const landmarkMap: Record<string, string> = {
+  "Agartala": "Ujjayanta Palace Agartala",
+  "Agra": "Taj Mahal Agra sunrise",
+  "Aizawl": "Aizawl city hills Mizoram",
+  "Amritsar": "Golden Temple Amritsar reflection",
+  "Bandhavgarh National Park": "Royal Bengal Tiger Bandhavgarh",
+  "Bodh Gaya": "Mahabodhi Temple Bodh Gaya",
+  "Cherrapunji": "Living Root Bridges Cherrapunji",
+  "Chitrakote Falls": "Chitrakote Falls Bastar",
+  "Coorg": "Coorg coffee plantations mist",
+  "Darjeeling": "Darjeeling tea gardens toy train",
+  "Deoghar": "Baidyanath Dham Deoghar",
+  "Dharamshala": "Dharamshala Dalai Lama monastery",
+  "Gangtok": "Kanchenjunga view Gangtok",
+  "Gir National Park": "Asiatic Lion Gir National Park",
+  "Hampi": "Stone Chariot Hampi",
+  "Haridwar": "Ganga Aarti Har Ki Pauri",
+  "Hyderabad": "Charminar Hyderabad night",
+  "Jaipur": "Hawa Mahal Jaipur exterior",
+  "Jaisalmer": "Jaisalmer Fort golden city",
+  "Jodhpur": "Mehrangarh Fort Jodhpur",
+  "Kaziranga National Park": "One horned Rhinoceros Kaziranga",
+  "Kerala": "Kerala backwaters houseboat",
+  "Khajuraho": "Khajuraho Temples carvings",
+  "Kohima": "Kohima War Cemetery",
+  "Konark": "Konark Sun Temple Odisha",
+  "Ladakh": "Pangong Lake Ladakh",
+  "Lonavala": "Lonavala Tiger Point",
+  "Lucknow": "Bara Imambara Lucknow",
+  "Madurai": "Meenakshi Temple Madurai gopuram",
+  "Mahabalipuram": "Shore Temple Mahabalipuram",
+  "Manali": "Solang Valley Manali snow",
+  "Ooty": "Ooty Nilgiri hills toy train",
+  "Pelling": "Kanchenjunga view Pelling",
+  "Puri": "Jagannath Temple Puri",
+  "Rajgir": "Rajgir Ropeway Vishwa Shanti Stupa",
+  "Rann of Kutch": "Rann of Kutch white salt desert",
+  "Rishikesh": "Lakshman Jhula Rishikesh",
+  "Sanchi": "Sanchi Stupa Madhya Pradesh",
+  "Shillong": "Umiam Lake Shillong",
+  "Shimla": "Shimla Mall Road",
+  "Sundarbans": "Sundarbans mangrove forest tiger",
+  "Tawang": "Tawang Monastery Arunachal Pradesh",
+  "Tirupati": "Tirumala Temple Tirupati",
+  "Udaipur": "Lake Pichola City Palace Udaipur",
+  "Varanasi": "Varanasi ghats Ganga aarti",
+  "Mysuru": "Mysore Palace illuminated",
+  "Goa": "Goa beach sunset",
+  "Delhi": "India Gate New Delhi",
+  "Mumbai": "Gateway of India Mumbai",
+  "Kanyakumari": "Vivekananda Rock Kanyakumari",
+  "Srinagar": "Dal Lake Srinagar shikaras",
+  "Ajanta Ellora Caves": "Ajanta Ellora rock cut caves"
+};
+
+/* ================= CORS ================= */
+const corsHeaders = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers":
+    "authorization, x-client-info, apikey, content-type",
+};
+
+/* ================= SERVER ================= */
+serve(async (req) => {
+  if (req.method === "OPTIONS") {
+    return new Response(null, { headers: corsHeaders });
+  }
+
+  try {
+    const {
+      destination,
+      duration,
+      travelStyle,
+      budget,
+      interests,
+      startDate,
+    } = await req.json();
+
+    /* ===== ONLY IMAGE FIX (NEW) ===== */
+    const imageQuery =
+      landmarkMap[destination] ??
+      `${destination} famous tourist landmark India`;
+
+    /* ================= ORIGINAL PROMPT (UNCHANGED) ================= */
+    const prompt = `You are an expert AI travel planner specializing in India. Create a detailed ${duration}-day travel itinerary for ${destination}, India.
+
+TRAVELER PROFILE:
+- Travel Style: ${travelStyle || "balanced"}
+- Budget: ₹${budget || 25000}
+- Start Date: ${startDate}
+- Interests: ${interests?.join(", ") || "cultural exploration, local cuisine, sightseeing"}
+
+DEEP LEARNING ANALYSIS REQUIRED:
+Analyze the destination using pattern recognition to identify:
+1. Optimal time allocation based on crowd patterns and weather
+2. Activity sequencing that minimizes travel time
+3. Budget optimization using local knowledge
+4. Cultural sensitivity factors
+
+Generate a comprehensive JSON response with this EXACT structure:
+{
+  "days": [],
+  "transport": {},
+  "explanation": {}
+}`;
+
+    /* ================= AI CALL (UNCHANGED) ================= */
+    const response = await fetch(
+      "https://ai.gateway.lovable.dev/v1/chat/completions",
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${Deno.env.get("LOVABLE_API_KEY")}`,
+        },
+        body: JSON.stringify({
+          model: "google/gemini-3-flash-preview",
+          messages: [
+            {
+              role: "system",
+              content:
+                "You are a travel planning AI expert specializing in India. Always respond with valid JSON only.",
+            },
+            { role: "user", content: prompt },
+          ],
+          temperature: 0.7,
+        }),
+      }
+    );
+
+    const data = await response.json();
+    const content = data.choices?.[0]?.message?.content || "{}";
+
+    const jsonMatch = content.match(/\{[\s\S]*\}/);
+    const itinerary = jsonMatch
+      ? JSON.parse(jsonMatch[0])
+      : { days: [], explanation: {} };
+
+    /* ===== RESPONSE: ONLY ADD imageQuery ===== */
+    return new Response(
+      JSON.stringify({ ...itinerary, imageQuery }),
+      {
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      }
+    );
+  } catch (error: any) {
+    return new Response(
+      JSON.stringify({ error: error?.message || "Unknown error" }),
+      {
+        status: 500,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      }
+    );
+  }
+});

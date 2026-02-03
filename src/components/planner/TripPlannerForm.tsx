@@ -1,0 +1,362 @@
+import { useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { Calendar } from "@/components/ui/calendar";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Slider } from "@/components/ui/slider";
+import { CalendarIcon, Sparkles, Loader2, MapPin, IndianRupee, Users } from "lucide-react";
+import { format, differenceInDays, addDays } from "date-fns";
+import { cn } from "@/lib/utils";
+import { useAuth } from "@/hooks/useAuth";
+import { supabase } from "@/integrations/supabase/client";
+import { toast } from "sonner";
+
+interface TripPlannerFormProps {
+  destinations: Array<{ id: string; name: string; region: string | null }>;
+  preSelectedDestination?: string;
+}
+
+const travelStyles = [
+  { value: "adventure", label: "Adventure", emoji: "🏔️" },
+  { value: "cultural", label: "Cultural", emoji: "🏛️" },
+  { value: "relaxation", label: "Relaxation", emoji: "🌴" },
+  { value: "spiritual", label: "Spiritual", emoji: "🙏" },
+  { value: "wildlife", label: "Wildlife", emoji: "🦁" },
+  { value: "romantic", label: "Romantic", emoji: "💑" },
+  { value: "family", label: "Family", emoji: "👨‍👩‍👧‍👦" },
+  { value: "budget", label: "Budget", emoji: "💰" },
+  { value: "luxury", label: "Luxury", emoji: "✨" },
+];
+
+export function TripPlannerForm({ destinations, preSelectedDestination }: TripPlannerFormProps) {
+  const { user } = useAuth();
+  const navigate = useNavigate();
+  const [loading, setLoading] = useState(false);
+  const [startDate, setStartDate] = useState<Date>();
+  const [endDate, setEndDate] = useState<Date>();
+  const [formData, setFormData] = useState({
+    destination: preSelectedDestination || "",
+    title: "",
+    description: "",
+    travelStyle: "",
+    budget: [25000],
+    travelers: "2",
+    interests: [] as string[],
+  });
+
+  const duration = startDate && endDate ? differenceInDays(endDate, startDate) + 1 : 0;
+
+  const handleGenerateItinerary = async () => {
+    if (!user) {
+      toast.error("Please sign in to create an itinerary");
+      navigate("/login");
+      return;
+    }
+
+    if (!formData.destination || !startDate || !endDate) {
+      toast.error("Please fill in destination and dates");
+      return;
+    }
+
+    setLoading(true);
+    try {
+      const selectedDest = destinations.find((d) => d.id === formData.destination);
+      
+      // Create the itinerary
+      const { data: itinerary, error } = await supabase
+        .from("itineraries")
+        .insert({
+          user_id: user.id,
+          title: formData.title || `Trip to ${selectedDest?.name}`,
+          description: formData.description,
+          destination_id: formData.destination,
+          destination_name: selectedDest?.name,
+          start_date: format(startDate, "yyyy-MM-dd"),
+          end_date: format(endDate, "yyyy-MM-dd"),
+          duration_days: duration,
+          budget: formData.budget[0],
+          travel_style: formData.travelStyle,
+          status: "planned",
+          ai_generated: true,
+        })
+        .select()
+        .single();
+
+      if (error) throw error;
+
+      // Generate AI itinerary using edge function
+      const { data: aiResponse, error: aiError } = await supabase.functions.invoke("generate-itinerary", {
+        body: {
+          destination: selectedDest?.name,
+          duration,
+          travelStyle: formData.travelStyle,
+          budget: formData.budget[0],
+          interests: formData.interests,
+          startDate: format(startDate, "yyyy-MM-dd"),
+        },
+      });
+
+      if (aiError) {
+        console.error("AI generation error:", aiError);
+        toast.warning("Itinerary created! AI suggestions will be added soon.");
+      } else if (aiResponse?.days) {
+        // Save generated days
+        for (const day of aiResponse.days) {
+          const { data: dayData } = await supabase
+            .from("itinerary_days")
+            .insert({
+              itinerary_id: itinerary.id,
+              day_number: day.dayNumber,
+              title: day.title,
+              description: day.description,
+              date: format(addDays(startDate, day.dayNumber - 1), "yyyy-MM-dd"),
+            })
+            .select()
+            .single();
+
+          if (dayData && day.activities) {
+            for (let i = 0; i < day.activities.length; i++) {
+              const activity = day.activities[i];
+              await supabase.from("activities").insert({
+                itinerary_day_id: dayData.id,
+                title: activity.title,
+                description: activity.description,
+                location: activity.location,
+                duration_minutes: activity.durationMinutes,
+                category: activity.category,
+                cost: activity.cost,
+                order_index: i,
+              });
+            }
+          }
+        }
+
+        // Update itinerary with full AI response (transport + explanation)
+        await supabase
+          .from("itineraries")
+          .update({ 
+            ai_explanation: {
+              transport: aiResponse.transport,
+              explanation: aiResponse.explanation
+            }
+          })
+          .eq("id", itinerary.id);
+      }
+
+      toast.success("Itinerary created successfully!");
+      navigate(`/itineraries/${itinerary.id}`);
+    } catch (error: any) {
+      console.error("Error:", error);
+      toast.error(error.message || "Failed to create itinerary");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <Card className="border-border/50 shadow-soft">
+      <CardHeader>
+        <CardTitle className="flex items-center gap-2">
+          <Sparkles className="h-5 w-5 text-primary" />
+          Plan Your Perfect Trip
+        </CardTitle>
+      </CardHeader>
+      <CardContent className="space-y-6">
+        {/* Destination */}
+        <div className="space-y-2">
+          <Label htmlFor="destination" className="flex items-center gap-2">
+            <MapPin className="h-4 w-4" />
+            Where do you want to go?
+          </Label>
+          <Select
+            value={formData.destination}
+            onValueChange={(value) => setFormData({ ...formData, destination: value })}
+          >
+            <SelectTrigger>
+              <SelectValue placeholder="Select a destination" />
+            </SelectTrigger>
+            <SelectContent>
+              {destinations.map((dest) => (
+                <SelectItem key={dest.id} value={dest.id}>
+                  {dest.name}{dest.region && `, ${dest.region}`}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+
+        {/* Trip Title */}
+        <div className="space-y-2">
+          <Label htmlFor="title">Trip Name (optional)</Label>
+          <Input
+            id="title"
+            placeholder="e.g., Rajasthan Royal Adventure"
+            value={formData.title}
+            onChange={(e) => setFormData({ ...formData, title: e.target.value })}
+          />
+        </div>
+
+        {/* Dates */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div className="space-y-2">
+            <Label>Start Date</Label>
+            <Popover>
+              <PopoverTrigger asChild>
+                <Button
+                  variant="outline"
+                  className={cn(
+                    "w-full justify-start text-left font-normal",
+                    !startDate && "text-muted-foreground"
+                  )}
+                >
+                  <CalendarIcon className="mr-2 h-4 w-4" />
+                  {startDate ? format(startDate, "PPP") : "Pick a date"}
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent className="w-auto p-0" align="start">
+                <Calendar
+                  mode="single"
+                  selected={startDate}
+                  onSelect={setStartDate}
+                  disabled={(date) => date < new Date()}
+                  initialFocus
+                />
+              </PopoverContent>
+            </Popover>
+          </div>
+
+          <div className="space-y-2">
+            <Label>End Date</Label>
+            <Popover>
+              <PopoverTrigger asChild>
+                <Button
+                  variant="outline"
+                  className={cn(
+                    "w-full justify-start text-left font-normal",
+                    !endDate && "text-muted-foreground"
+                  )}
+                >
+                  <CalendarIcon className="mr-2 h-4 w-4" />
+                  {endDate ? format(endDate, "PPP") : "Pick a date"}
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent className="w-auto p-0" align="start">
+                <Calendar
+                  mode="single"
+                  selected={endDate}
+                  onSelect={setEndDate}
+                  disabled={(date) => date < (startDate || new Date())}
+                  initialFocus
+                />
+              </PopoverContent>
+            </Popover>
+          </div>
+        </div>
+
+        {duration > 0 && (
+          <Badge variant="secondary" className="text-sm">
+            {duration} {duration === 1 ? "day" : "days"} trip
+          </Badge>
+        )}
+
+        {/* Travel Style */}
+        <div className="space-y-3">
+          <Label>Travel Style</Label>
+          <div className="flex flex-wrap gap-2">
+            {travelStyles.map((style) => (
+              <Button
+                key={style.value}
+                type="button"
+                variant={formData.travelStyle === style.value ? "default" : "outline"}
+                size="sm"
+                onClick={() => setFormData({ ...formData, travelStyle: style.value })}
+                className={formData.travelStyle === style.value ? "bg-gradient-primary" : ""}
+              >
+                {style.emoji} {style.label}
+              </Button>
+            ))}
+          </div>
+        </div>
+
+        {/* Budget */}
+        <div className="space-y-3">
+          <Label className="flex items-center gap-2">
+            <IndianRupee className="h-4 w-4" />
+            Budget: ₹{formData.budget[0].toLocaleString()}
+          </Label>
+          <Slider
+            value={formData.budget}
+            onValueChange={(value) => setFormData({ ...formData, budget: value })}
+            max={200000}
+            min={5000}
+            step={5000}
+            className="w-full"
+          />
+          <div className="flex justify-between text-xs text-muted-foreground">
+            <span>₹5,000</span>
+            <span>₹2,00,000+</span>
+          </div>
+        </div>
+
+        {/* Travelers */}
+        <div className="space-y-2">
+          <Label className="flex items-center gap-2">
+            <Users className="h-4 w-4" />
+            Number of Travelers
+          </Label>
+          <Select
+            value={formData.travelers}
+            onValueChange={(value) => setFormData({ ...formData, travelers: value })}
+          >
+            <SelectTrigger>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="1">Solo Traveler</SelectItem>
+              <SelectItem value="2">2 Travelers</SelectItem>
+              <SelectItem value="3">3 Travelers</SelectItem>
+              <SelectItem value="4">4 Travelers</SelectItem>
+              <SelectItem value="5+">5+ Travelers</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
+
+        {/* Description */}
+        <div className="space-y-2">
+          <Label htmlFor="description">Any special requests? (optional)</Label>
+          <Textarea
+            id="description"
+            placeholder="Tell us about your preferences, must-see places, dietary requirements..."
+            value={formData.description}
+            onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+            rows={3}
+          />
+        </div>
+
+        <Button
+          onClick={handleGenerateItinerary}
+          disabled={loading || !formData.destination || !startDate || !endDate}
+          className="w-full bg-gradient-primary hover:opacity-90 shadow-glow-primary h-12 text-lg"
+        >
+          {loading ? (
+            <>
+              <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+              Creating your itinerary...
+            </>
+          ) : (
+            <>
+              <Sparkles className="mr-2 h-5 w-5" />
+              Generate AI Itinerary
+            </>
+          )}
+        </Button>
+      </CardContent>
+    </Card>
+  );
+}
