@@ -18,22 +18,49 @@ serve(async (req) => {
       throw new Error("Itinerary ID is required");
     }
 
-    console.log(`Generating PDF for itinerary ${itineraryId}`);
+    // --- Authentication & Authorization ---
+    const authHeader = req.headers.get("authorization");
+    if (!authHeader) {
+      return new Response(
+        JSON.stringify({ error: "Authentication required" }),
+        { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
 
-    // Use service role key to bypass RLS
     const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
+    const supabaseAnonKey = Deno.env.get("SUPABASE_ANON_KEY")!;
     const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+
+    // Verify the user's JWT
+    const userClient = createClient(supabaseUrl, supabaseAnonKey, {
+      global: { headers: { Authorization: authHeader } },
+    });
+    const { data: { user }, error: authError } = await userClient.auth.getUser();
+
+    if (authError || !user) {
+      return new Response(
+        JSON.stringify({ error: "Invalid or expired authentication" }),
+        { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+
+    // Use service role but verify ownership/public status
     const supabase = createClient(supabaseUrl, supabaseServiceKey);
+
+    console.log(`Generating PDF for itinerary ${itineraryId} by user ${user.id}`);
 
     const { data: itinerary, error: itineraryError } = await supabase
       .from("itineraries")
       .select("*, itinerary_days(*, activities(*))")
       .eq("id", itineraryId)
+      .or(`user_id.eq.${user.id},is_public.eq.true`)
       .single();
 
     if (itineraryError || !itinerary) {
-      console.error("Error fetching itinerary:", itineraryError);
-      throw new Error("Itinerary not found");
+      return new Response(
+        JSON.stringify({ error: "Itinerary not found or access denied" }),
+        { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
     }
 
     const aiExplanation = itinerary.ai_explanation as any;
@@ -343,7 +370,7 @@ serve(async (req) => {
   } catch (error: any) {
     console.error("Error:", error);
     return new Response(
-      JSON.stringify({ error: error.message }),
+      JSON.stringify({ error: "Failed to generate PDF" }),
       { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
     );
   }

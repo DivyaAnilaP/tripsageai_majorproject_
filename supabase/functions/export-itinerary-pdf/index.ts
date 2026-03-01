@@ -16,25 +16,53 @@ serve(async (req) => {
 
   try {
     const { itineraryId, recipientEmail, userName } = await req.json();
-    
-    console.log(`Exporting itinerary ${itineraryId} to ${recipientEmail}`);
 
-    // Fetch itinerary data using service role key to bypass RLS
+    // --- Authentication & Authorization ---
+    const authHeader = req.headers.get("authorization");
+    if (!authHeader) {
+      return new Response(
+        JSON.stringify({ error: "Authentication required" }),
+        { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+
     const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
+    const supabaseAnonKey = Deno.env.get("SUPABASE_ANON_KEY")!;
     const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+
+    // Verify the user's JWT
+    const userClient = createClient(supabaseUrl, supabaseAnonKey, {
+      global: { headers: { Authorization: authHeader } },
+    });
+    const { data: { user }, error: authError } = await userClient.auth.getUser();
+
+    if (authError || !user) {
+      return new Response(
+        JSON.stringify({ error: "Invalid or expired authentication" }),
+        { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+
+    // Use service role to fetch itinerary but check ownership/public status
     const supabase = createClient(supabaseUrl, supabaseServiceKey);
 
     const { data: itinerary, error: itineraryError } = await supabase
       .from("itineraries")
       .select("*, itinerary_days(*, activities(*))")
       .eq("id", itineraryId)
+      .or(`user_id.eq.${user.id},is_public.eq.true`)
       .single();
 
     if (itineraryError || !itinerary) {
-      throw new Error("Itinerary not found");
+      return new Response(
+        JSON.stringify({ error: "Itinerary not found or access denied" }),
+        { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
     }
 
-    // Generate HTML content for the email (styled as a PDF-like document)
+    console.log(`Exporting itinerary ${itineraryId} to ${recipientEmail} for user ${user.id}`);
+
+    // Generate HTML content for the email
     const htmlContent = generateItineraryHTML(itinerary, userName);
 
     // Send email with the itinerary
@@ -64,7 +92,7 @@ serve(async (req) => {
     console.error("Error exporting itinerary:", error);
     const message = error instanceof Error ? error.message : "Unknown error";
     return new Response(
-      JSON.stringify({ error: message }),
+      JSON.stringify({ error: "Failed to export itinerary" }),
       { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
     );
   }

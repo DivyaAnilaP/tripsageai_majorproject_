@@ -43,14 +43,63 @@ serve(async (req) => {
       );
     }
 
-    // Generate 6-digit OTP
-    const otp = Math.floor(100000 + Math.random() * 900000).toString();
-    const expiresAt = new Date(Date.now() + 5 * 60 * 1000); // 5 minutes
-
-    // Store OTP in database
+    // Initialize Supabase client
     const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
     const supabaseServiceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
     const supabase = createClient(supabaseUrl, supabaseServiceKey);
+
+    // --- Rate Limiting ---
+    // Get client IP for rate limiting
+    const clientIp = req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || 
+                     req.headers.get('cf-connecting-ip') || 
+                     'unknown';
+
+    // Check phone-based rate limit: max 5 OTP requests per phone per day
+    const { data: phoneRateLogs } = await supabase
+      .from('rate_limit_logs')
+      .select('id')
+      .eq('identifier', `phone:${cleanPhone}`)
+      .eq('action', 'send_otp')
+      .gte('created_at', new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString());
+
+    if (phoneRateLogs && phoneRateLogs.length >= 5) {
+      return new Response(
+        JSON.stringify({ error: 'Too many OTP requests for this phone number. Please try again later.' }),
+        { status: 429, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+
+    // Check IP-based rate limit: max 10 OTP requests per IP per hour
+    const { data: ipRateLogs } = await supabase
+      .from('rate_limit_logs')
+      .select('id')
+      .eq('identifier', `ip:${clientIp}`)
+      .eq('action', 'send_otp')
+      .gte('created_at', new Date(Date.now() - 60 * 60 * 1000).toISOString());
+
+    if (ipRateLogs && ipRateLogs.length >= 10) {
+      return new Response(
+        JSON.stringify({ error: 'Too many requests. Please try again later.' }),
+        { status: 429, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+
+    // Log rate limit entries
+    await supabase.from('rate_limit_logs').insert([
+      { identifier: `phone:${cleanPhone}`, action: 'send_otp' },
+      { identifier: `ip:${clientIp}`, action: 'send_otp' },
+    ]);
+
+    // Clean up old rate limit logs periodically (1% chance per request)
+    if (Math.random() < 0.01) {
+      await supabase.rpc('cleanup_rate_limit_logs');
+    }
+
+    // --- End Rate Limiting ---
+
+    // Generate 6-digit OTP
+    const otp = Math.floor(100000 + Math.random() * 900000).toString();
+    const expiresAt = new Date(Date.now() + 5 * 60 * 1000); // 5 minutes
 
     // Delete any existing OTPs for this phone
     await supabase
