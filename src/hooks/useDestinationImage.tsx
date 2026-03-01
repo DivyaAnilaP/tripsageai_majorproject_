@@ -1,70 +1,114 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { supabase } from "@/integrations/supabase/client";
-
-interface ShutterstockImage {
-  id: string;
-  description: string;
-  preview_url: string;
-  thumb_url: string;
-}
 
 // Cache to avoid repeated API calls for same destination
 const imageCache: Record<string, string> = {};
+// Track in-flight requests to avoid duplicates
+const pendingRequests: Record<string, Promise<string | null>> = {};
 
-export function useDestinationImage(destinationName: string, fallbackUrl?: string | null) {
-  const [imageUrl, setImageUrl] = useState<string>(fallbackUrl || "/placeholder.svg");
-  const [loading, setLoading] = useState(false);
+function isValidUrl(url: string | null | undefined): boolean {
+  if (!url) return false;
+  if (url === "/placeholder.svg" || url.includes("placeholder")) return false;
+  try {
+    new URL(url);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+async function validateImageUrl(url: string): Promise<boolean> {
+  try {
+    const response = await fetch(url, { method: 'HEAD', mode: 'no-cors' });
+    // no-cors always returns opaque response, so we just check it doesn't throw
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+async function generateAIImage(destinationName: string, destinationId?: string): Promise<string | null> {
+  try {
+    const { data, error } = await supabase.functions.invoke('generate-destination-image', {
+      body: { destinationName, destinationId }
+    });
+
+    if (error) {
+      console.error('AI image generation error:', error);
+      return null;
+    }
+
+    if (data?.success && data?.imageUrl) {
+      return data.imageUrl;
+    }
+    return null;
+  } catch (err) {
+    console.error('Failed to generate AI image:', err);
+    return null;
+  }
+}
+
+export function useDestinationImage(
+  destinationName: string,
+  fallbackUrl?: string | null,
+  destinationId?: string
+) {
+  const [imageUrl, setImageUrl] = useState<string>("/placeholder.svg");
+  const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const mountedRef = useRef(true);
 
   useEffect(() => {
-    // If we have a valid fallback URL that's not placeholder, use it
-    if (fallbackUrl && fallbackUrl !== "/placeholder.svg" && !fallbackUrl.includes("placeholder")) {
-      setImageUrl(fallbackUrl);
-      return;
-    }
+    mountedRef.current = true;
+    return () => { mountedRef.current = false; };
+  }, []);
 
-    // Check cache first
-    if (imageCache[destinationName]) {
-      setImageUrl(imageCache[destinationName]);
-      return;
-    }
+  useEffect(() => {
+    let cancelled = false;
 
-    const fetchImage = async () => {
+    const resolveImage = async () => {
       setLoading(true);
       setError(null);
 
-      try {
-        const { data, error: fnError } = await supabase.functions.invoke('fetch-destination-image', {
-          body: { 
-            destinationName,
-            query: `${destinationName} India tourism landmark`
-          }
-        });
-
-        if (fnError) {
-          console.error('Error fetching destination image:', fnError);
-          setError(fnError.message);
-          return;
-        }
-
-        if (data?.success && data.images?.length > 0) {
-          const bestImage = data.images[0];
-          const url = bestImage.preview_url || bestImage.thumb_url;
-          if (url) {
-            imageCache[destinationName] = url;
-            setImageUrl(url);
-          }
-        }
-      } catch (err) {
-        console.error('Failed to fetch destination image:', err);
-        setError(err instanceof Error ? err.message : 'Failed to fetch image');
-      } finally {
+      // 1. Check cache first
+      if (imageCache[destinationName]) {
+        setImageUrl(imageCache[destinationName]);
         setLoading(false);
+        return;
       }
+
+      // 2. Try the database URL if it looks valid
+      if (isValidUrl(fallbackUrl)) {
+        imageCache[destinationName] = fallbackUrl!;
+        setImageUrl(fallbackUrl!);
+        setLoading(false);
+        return;
+      }
+
+      // 3. Generate via AI (deduplicate concurrent requests)
+      if (!pendingRequests[destinationName]) {
+        pendingRequests[destinationName] = generateAIImage(destinationName, destinationId)
+          .finally(() => {
+            delete pendingRequests[destinationName];
+          });
+      }
+
+      const aiUrl = await pendingRequests[destinationName];
+
+      if (cancelled || !mountedRef.current) return;
+
+      if (aiUrl) {
+        imageCache[destinationName] = aiUrl;
+        setImageUrl(aiUrl);
+      }
+
+      setLoading(false);
     };
 
-    fetchImage();
-  }, [destinationName, fallbackUrl]);
+    resolveImage();
+
+    return () => { cancelled = true; };
+  }, [destinationName, fallbackUrl, destinationId]);
 
   return { imageUrl, loading, error };
 }
