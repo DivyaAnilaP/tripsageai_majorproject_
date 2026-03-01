@@ -35,7 +35,7 @@ export function DestinationCard({ destination, isSaved = false, onSaveToggle, sh
   const { user } = useAuth();
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(isSaved);
-  const { imageUrl, loading: imageLoading } = useDestinationImage(destination.name, destination.image_url);
+  const { imageUrl, loading: imageLoading } = useDestinationImage(destination.name, destination.image_url, destination.id);
 
   const handleSave = async (e: React.MouseEvent) => {
     e.preventDefault();
