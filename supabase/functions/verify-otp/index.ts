@@ -6,6 +6,12 @@ const corsHeaders = {
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 };
 
+function generateSecurePassword(): string {
+  const array = new Uint8Array(32);
+  crypto.getRandomValues(array);
+  return Array.from(array, byte => byte.toString(16).padStart(2, '0')).join('');
+}
+
 serve(async (req) => {
   if (req.method === 'OPTIONS') {
     return new Response('ok', { headers: corsHeaders });
@@ -91,24 +97,29 @@ serve(async (req) => {
     let isNewUser = false;
 
     if (existingProfile) {
-      // User exists - sign them in
-      const { data: userData, error: userError } = await supabase.auth.admin.getUserById(existingProfile.user_id);
-      
-      if (userError || !userData.user) {
-        console.error('Failed to get user:', userError);
+      // User exists - sign them in using admin API (no password needed)
+      userId = existingProfile.user_id;
+
+      // Generate a new random password and update the user, then sign in
+      const newPassword = generateSecurePassword();
+      const { error: updateError } = await supabase.auth.admin.updateUserById(userId, {
+        password: newPassword,
+      });
+
+      if (updateError) {
+        console.error('Failed to update user password:', updateError);
         return new Response(
-          JSON.stringify({ error: 'Failed to authenticate user' }),
+          JSON.stringify({ error: 'Failed to authenticate' }),
           { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
         );
       }
 
-      userId = existingProfile.user_id;
-      const tempEmail = userData.user.email || `${cleanPhone}@phone.tripsage.app`;
-      
-      // Sign in using password
+      const { data: userData } = await supabase.auth.admin.getUserById(userId);
+      const tempEmail = userData.user?.email || `${cleanPhone}@phone.tripsage.app`;
+
       const { data: signInData, error: signInError } = await supabase.auth.signInWithPassword({
         email: tempEmail,
-        password: cleanPhone,
+        password: newPassword,
       });
 
       if (signInError) {
@@ -122,14 +133,14 @@ serve(async (req) => {
       accessToken = signInData.session?.access_token || '';
       refreshToken = signInData.session?.refresh_token || '';
     } else {
-      // New user - create account
+      // New user - create account with random password
       isNewUser = true;
       const tempEmail = `${cleanPhone}@phone.tripsage.app`;
-      const tempPassword = cleanPhone;
+      const securePassword = generateSecurePassword();
 
       const { data: newUser, error: createError } = await supabase.auth.admin.createUser({
         email: tempEmail,
-        password: tempPassword,
+        password: securePassword,
         email_confirm: true,
         user_metadata: {
           phone_number: cleanPhone,
@@ -160,7 +171,7 @@ serve(async (req) => {
       // Sign in the new user
       const { data: signInData, error: signInError } = await supabase.auth.signInWithPassword({
         email: tempEmail,
-        password: tempPassword,
+        password: securePassword,
       });
 
       if (signInError) {

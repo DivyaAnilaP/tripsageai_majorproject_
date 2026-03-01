@@ -611,6 +611,27 @@ export type Database = {
         }
         Relationships: []
       }
+      rate_limit_logs: {
+        Row: {
+          action: string
+          created_at: string
+          id: string
+          identifier: string
+        }
+        Insert: {
+          action: string
+          created_at?: string
+          id?: string
+          identifier: string
+        }
+        Update: {
+          action?: string
+          created_at?: string
+          id?: string
+          identifier?: string
+        }
+        Relationships: []
+      }
       safety_checkins: {
         Row: {
           checkpoint_name: string
@@ -1087,6 +1108,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      cleanup_rate_limit_logs: { Args: never; Returns: undefined }
       generate_invite_code: { Args: never; Returns: string }
       is_group_member: {
         Args: { _group_id: string; _user_id: string }
