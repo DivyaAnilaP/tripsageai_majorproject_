@@ -196,8 +196,12 @@ export default function SharedTripPage() {
       <section className="py-8">
         <div className="container mx-auto px-4">
           <div className="grid lg:grid-cols-3 gap-6">
-            {/* Chat Section */}
-            <div className="lg:col-span-2">
+            {/* Chat + Location Section */}
+            <div className="lg:col-span-2 space-y-6">
+              {/* Live Location Tracking */}
+              <LiveLocationMap sharedGroupId={sharedGroup.id} />
+
+              {/* Chat */}
               <SharedTripChat 
                 sharedGroupId={sharedGroup.id}
                 tripName={sharedGroup.trip?.destination || sharedGroup.name}
