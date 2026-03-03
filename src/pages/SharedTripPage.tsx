@@ -10,6 +10,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { SharedTripChat } from "@/components/shared-trip/SharedTripChat";
 import { SharedGroupInviteCode } from "@/components/shared-trip/SharedGroupInviteCode";
+import { LiveLocationMap } from "@/components/shared-trip/LiveLocationMap";
 import { format } from "date-fns";
 
 interface SharedGroup {
