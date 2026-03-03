@@ -718,6 +718,62 @@ export type Database = {
           },
         ]
       }
+      shared_group_locations: {
+        Row: {
+          accuracy: number | null
+          altitude: number | null
+          battery_level: number | null
+          created_at: string
+          heading: number | null
+          id: string
+          is_sharing: boolean | null
+          latitude: number
+          longitude: number
+          shared_group_id: string
+          speed: number | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          accuracy?: number | null
+          altitude?: number | null
+          battery_level?: number | null
+          created_at?: string
+          heading?: number | null
+          id?: string
+          is_sharing?: boolean | null
+          latitude: number
+          longitude: number
+          shared_group_id: string
+          speed?: number | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          accuracy?: number | null
+          altitude?: number | null
+          battery_level?: number | null
+          created_at?: string
+          heading?: number | null
+          id?: string
+          is_sharing?: boolean | null
+          latitude?: number
+          longitude?: number
+          shared_group_id?: string
+          speed?: number | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "shared_group_locations_shared_group_id_fkey"
+            columns: ["shared_group_id"]
+            isOneToOne: false
+            referencedRelation: "shared_trip_groups"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       shared_trip_groups: {
         Row: {
           created_at: string
