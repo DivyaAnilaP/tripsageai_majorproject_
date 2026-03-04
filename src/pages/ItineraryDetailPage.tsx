@@ -19,6 +19,7 @@ import { SharedTripToggle } from "@/components/shared-trip/SharedTripToggle";
 import { SharedTripChat } from "@/components/shared-trip/SharedTripChat";
 import { SharedGroupInviteCode } from "@/components/shared-trip/SharedGroupInviteCode";
 import { JoinSharedGroupDialog } from "@/components/shared-trip/JoinSharedGroupDialog";
+import { CreateFamilyGroup } from "@/components/shared-trip/CreateFamilyGroup";
 import { useAuth } from "@/hooks/useAuth";
 
 export default function ItineraryDetailPage() {
