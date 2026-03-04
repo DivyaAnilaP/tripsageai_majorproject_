@@ -19,6 +19,7 @@ import { SharedTripToggle } from "@/components/shared-trip/SharedTripToggle";
 import { SharedTripChat } from "@/components/shared-trip/SharedTripChat";
 import { SharedGroupInviteCode } from "@/components/shared-trip/SharedGroupInviteCode";
 import { JoinSharedGroupDialog } from "@/components/shared-trip/JoinSharedGroupDialog";
+import { CreateFamilyGroup } from "@/components/shared-trip/CreateFamilyGroup";
 import { useAuth } from "@/hooks/useAuth";
 
 export default function ItineraryDetailPage() {
@@ -248,15 +249,7 @@ export default function ItineraryDetailPage() {
                 )}
 
                 {!userFamilyGroupId && (
-                  <Card className="p-8 text-center">
-                    <Users className="h-12 w-12 mx-auto mb-4 text-muted-foreground/30" />
-                    <p className="text-muted-foreground mb-2">
-                      You're not part of any family group yet.
-                    </p>
-                    <p className="text-sm text-muted-foreground">
-                      Create or join a family group to use the relatives communication feature.
-                    </p>
-                  </Card>
+                  <CreateFamilyGroup onCreated={(groupId) => setUserFamilyGroupId(groupId)} />
                 )}
               </TabsContent>
 
