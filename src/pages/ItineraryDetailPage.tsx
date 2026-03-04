@@ -236,15 +236,25 @@ export default function ItineraryDetailPage() {
                 )}
 
                 {sharedGroupId && (
-                  <div className="grid md:grid-cols-3 gap-6">
-                    <div className="md:col-span-2">
-                      <SharedTripChat 
-                        sharedGroupId={sharedGroupId}
-                        tripName={itinerary.destination_name || "Trip"}
-                      />
+                  <div className="space-y-4">
+                    <div className="flex justify-end">
+                      <Button asChild variant="outline" size="sm" className="gap-2">
+                        <Link to={`/shared-trip/${sharedGroupId}`}>
+                          <Users className="h-4 w-4" />
+                          Open Full View
+                        </Link>
+                      </Button>
                     </div>
-                    <div>
-                      <SharedGroupInviteCode sharedGroupId={sharedGroupId} />
+                    <div className="grid md:grid-cols-3 gap-6">
+                      <div className="md:col-span-2">
+                        <SharedTripChat 
+                          sharedGroupId={sharedGroupId}
+                          tripName={itinerary.destination_name || "Trip"}
+                        />
+                      </div>
+                      <div>
+                        <SharedGroupInviteCode sharedGroupId={sharedGroupId} />
+                      </div>
                     </div>
                   </div>
                 )}
