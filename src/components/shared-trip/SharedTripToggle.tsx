@@ -1,6 +1,5 @@
 import { useState, useEffect } from "react";
 import { Switch } from "@/components/ui/switch";
-import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Users, Share2, MessageCircle } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
@@ -8,51 +7,69 @@ import { useAuth } from "@/hooks/useAuth";
 import { toast } from "sonner";
 
 interface SharedTripToggleProps {
-  tripId: string;
+  itineraryId: string;
   tripName: string;
-  familyGroupId?: string;
-  onSharedGroupCreated?: (groupId: string) => void;
+  destinationName?: string;
+  familyGroupId: string;
+  onSharedGroupCreated?: (groupId: string | null) => void;
 }
 
 export function SharedTripToggle({ 
-  tripId, 
+  itineraryId, 
   tripName,
+  destinationName,
   familyGroupId,
   onSharedGroupCreated 
 }: SharedTripToggleProps) {
   const { user } = useAuth();
   const [isEnabled, setIsEnabled] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
-  const [sharedGroupId, setSharedGroupId] = useState<string | null>(null);
   const [participantCount, setParticipantCount] = useState(0);
 
   useEffect(() => {
-    if (tripId && user) {
+    if (itineraryId && user) {
       checkExistingSharedGroup();
     }
-  }, [tripId, user]);
+  }, [itineraryId, user]);
 
   const checkExistingSharedGroup = async () => {
     try {
-      // Check if a shared group exists for this trip
+      // Find group_trip for this itinerary in user's family group
+      const { data: groupTrip } = await supabase
+        .from('group_trips')
+        .select('id')
+        .eq('group_id', familyGroupId)
+        .eq('destination', destinationName || tripName)
+        .limit(1)
+        .maybeSingle();
+
+      if (!groupTrip) {
+        setIsLoading(false);
+        return;
+      }
+
+      // Check if a shared group exists for this group_trip
       const { data: sharedGroup } = await supabase
         .from('shared_trip_groups')
         .select('id, is_active')
-        .eq('trip_id', tripId)
-        .single();
+        .eq('trip_id', groupTrip.id)
+        .maybeSingle();
 
       if (sharedGroup) {
-        setSharedGroupId(sharedGroup.id);
-        
-        // Check if current user's family is participating
+        // Check if current user is participating
         const { data: participation } = await supabase
           .from('shared_trip_participants')
           .select('id, is_active')
           .eq('shared_group_id', sharedGroup.id)
           .eq('representative_user_id', user?.id)
-          .single();
+          .maybeSingle();
 
-        setIsEnabled(!!participation?.is_active);
+        const active = !!participation?.is_active;
+        setIsEnabled(active);
+
+        if (active) {
+          onSharedGroupCreated?.(sharedGroup.id);
+        }
 
         // Get participant count
         const { count } = await supabase
@@ -64,7 +81,7 @@ export function SharedTripToggle({
         setParticipantCount(count || 0);
       }
     } catch (error) {
-      // No shared group exists yet, that's fine
+      console.error('Error checking shared group:', error);
     } finally {
       setIsLoading(false);
     }
@@ -92,22 +109,57 @@ export function SharedTripToggle({
         return;
       }
 
-      // Get family name
-      const { data: familyGroup } = await supabase
-        .from('user_groups')
-        .select('name')
-        .eq('id', familyGroupId)
-        .single();
-
       if (enabled) {
-        let groupId = sharedGroupId;
+        // Step 1: Find or create a group_trip for this itinerary
+        let groupTripId: string;
 
-        // Create shared group if it doesn't exist
-        if (!groupId) {
-          const { data: newGroup, error: createError } = await supabase
+        const { data: existingTrip } = await supabase
+          .from('group_trips')
+          .select('id')
+          .eq('group_id', familyGroupId)
+          .eq('destination', destinationName || tripName)
+          .limit(1)
+          .maybeSingle();
+
+        if (existingTrip) {
+          groupTripId = existingTrip.id;
+        } else {
+          const today = new Date().toISOString().split('T')[0];
+          const nextWeek = new Date(Date.now() + 7 * 86400000).toISOString().split('T')[0];
+
+          const { data: newTrip, error: tripError } = await supabase
+            .from('group_trips')
+            .insert({
+              group_id: familyGroupId,
+              destination: destinationName || tripName,
+              start_date: today,
+              end_date: nextWeek,
+              created_by: user.id,
+              status: 'planned',
+            })
+            .select()
+            .single();
+
+          if (tripError) throw tripError;
+          groupTripId = newTrip.id;
+        }
+
+        // Step 2: Find or create shared_trip_group
+        let sharedGroupId: string;
+
+        const { data: existingShared } = await supabase
+          .from('shared_trip_groups')
+          .select('id')
+          .eq('trip_id', groupTripId)
+          .maybeSingle();
+
+        if (existingShared) {
+          sharedGroupId = existingShared.id;
+        } else {
+          const { data: newShared, error: sharedError } = await supabase
             .from('shared_trip_groups')
             .insert({
-              trip_id: tripId,
+              trip_id: groupTripId,
               name: `Shared Group - ${tripName}`,
               description: `Cross-family communication for ${tripName}`,
               created_by: user.id,
@@ -115,16 +167,15 @@ export function SharedTripToggle({
             .select()
             .single();
 
-          if (createError) throw createError;
-          groupId = newGroup.id;
-          setSharedGroupId(groupId);
+          if (sharedError) throw sharedError;
+          sharedGroupId = newShared.id;
         }
 
-        // Opt-in the family
+        // Step 3: Opt-in the family
         const { error: optInError } = await supabase
           .from('shared_trip_participants')
           .upsert({
-            shared_group_id: groupId,
+            shared_group_id: sharedGroupId,
             family_group_id: familyGroupId,
             representative_user_id: user.id,
             representative_phone: profile.phone_number,
@@ -139,23 +190,38 @@ export function SharedTripToggle({
         setIsEnabled(true);
         setParticipantCount(prev => prev + 1);
         toast.success("You've joined the shared relatives group!");
-        onSharedGroupCreated?.(groupId);
+        onSharedGroupCreated?.(sharedGroupId);
 
       } else {
-        // Opt-out
-        if (sharedGroupId) {
-          const { error } = await supabase
-            .from('shared_trip_participants')
-            .update({ is_active: false })
-            .eq('shared_group_id', sharedGroupId)
-            .eq('representative_user_id', user.id);
+        // Opt-out: find the shared group first
+        const { data: groupTrip } = await supabase
+          .from('group_trips')
+          .select('id')
+          .eq('group_id', familyGroupId)
+          .eq('destination', destinationName || tripName)
+          .limit(1)
+          .maybeSingle();
 
-          if (error) throw error;
+        if (groupTrip) {
+          const { data: sharedGroup } = await supabase
+            .from('shared_trip_groups')
+            .select('id')
+            .eq('trip_id', groupTrip.id)
+            .maybeSingle();
+
+          if (sharedGroup) {
+            await supabase
+              .from('shared_trip_participants')
+              .update({ is_active: false })
+              .eq('shared_group_id', sharedGroup.id)
+              .eq('representative_user_id', user.id);
+          }
         }
 
         setIsEnabled(false);
         setParticipantCount(prev => Math.max(0, prev - 1));
         toast.success("You've left the shared relatives group");
+        onSharedGroupCreated?.(null);
       }
 
     } catch (error: any) {
@@ -194,7 +260,7 @@ export function SharedTripToggle({
           <Switch
             checked={isEnabled}
             onCheckedChange={handleToggle}
-            disabled={isLoading || !familyGroupId}
+            disabled={isLoading}
           />
         </div>
       </CardHeader>
