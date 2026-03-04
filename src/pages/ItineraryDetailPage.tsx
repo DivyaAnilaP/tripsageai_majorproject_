@@ -227,10 +227,11 @@ export default function ItineraryDetailPage() {
 
                 {userFamilyGroupId && (
                   <SharedTripToggle
-                    tripId={itinerary.id}
+                    itineraryId={itinerary.id}
                     tripName={itinerary.title || itinerary.destination_name || "Trip"}
+                    destinationName={itinerary.destination_name || undefined}
                     familyGroupId={userFamilyGroupId}
-                    onSharedGroupCreated={setSharedGroupId}
+                    onSharedGroupCreated={(id) => setSharedGroupId(id || "")}
                   />
                 )}
 
