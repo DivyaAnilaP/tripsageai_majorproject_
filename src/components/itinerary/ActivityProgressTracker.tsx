@@ -1,7 +1,9 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { Progress } from "@/components/ui/progress";
 import { Card } from "@/components/ui/card";
-import { CheckCircle2, Circle, Trophy } from "lucide-react";
+import { CheckCircle2, Trophy } from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/hooks/useAuth";
 
 interface ActivityProgressTrackerProps {
   itineraryId: string;
@@ -9,45 +11,40 @@ interface ActivityProgressTrackerProps {
 }
 
 export function ActivityProgressTracker({ itineraryId, totalActivities }: ActivityProgressTrackerProps) {
+  const { user } = useAuth();
   const [completedCount, setCompletedCount] = useState(0);
 
+  const fetchProgress = useCallback(async () => {
+    if (!user) return;
+    const { count } = await supabase
+      .from("activity_completions")
+      .select("*", { count: "exact", head: true })
+      .eq("user_id", user.id)
+      .eq("itinerary_id", itineraryId);
+    setCompletedCount(count || 0);
+  }, [user, itineraryId]);
+
   useEffect(() => {
-    const key = `activity-progress-${itineraryId}`;
-    const saved = localStorage.getItem(key);
-    if (saved) {
-      try {
-        const parsed = JSON.parse(saved);
-        setCompletedCount(Object.values(parsed).filter(Boolean).length);
-      } catch {}
-    }
-
-    // Listen for storage changes from ActivityCheckbox
-    const handler = () => {
-      const updated = localStorage.getItem(key);
-      if (updated) {
-        try {
-          const parsed = JSON.parse(updated);
-          setCompletedCount(Object.values(parsed).filter(Boolean).length);
-        } catch {}
-      }
-    };
-
-    window.addEventListener("storage", handler);
-    // Custom event for same-tab updates
+    fetchProgress();
+    // Listen for same-tab toggle events
+    const handler = () => fetchProgress();
     window.addEventListener("activity-toggled", handler);
-    return () => {
-      window.removeEventListener("storage", handler);
-      window.removeEventListener("activity-toggled", handler);
-    };
-  }, [itineraryId]);
+    return () => window.removeEventListener("activity-toggled", handler);
+  }, [fetchProgress]);
 
   if (totalActivities === 0) return null;
 
   const percentage = Math.round((completedCount / totalActivities) * 100);
-  const isComplete = completedCount === totalActivities;
+  const isComplete = completedCount === totalActivities && totalActivities > 0;
 
   return (
-    <Card className={`p-4 transition-all ${isComplete ? "bg-gradient-to-r from-secondary/10 to-peacock/10 border-secondary/30" : "bg-card"}`}>
+    <Card
+      className={`p-4 transition-all ${
+        isComplete
+          ? "bg-gradient-to-r from-secondary/10 to-peacock/10 border-secondary/30"
+          : "bg-card"
+      }`}
+    >
       <div className="flex items-center justify-between mb-2">
         <div className="flex items-center gap-2">
           {isComplete ? (

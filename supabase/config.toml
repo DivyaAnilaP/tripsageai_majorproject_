@@ -35,3 +35,6 @@ verify_jwt = false
 
 [functions.send-shared-notification]
 verify_jwt = false
+
+[functions.generate-travel-quote]
+verify_jwt = false
