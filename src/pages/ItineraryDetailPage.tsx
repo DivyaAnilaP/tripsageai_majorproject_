@@ -13,6 +13,8 @@ import { AIExplainability } from "@/components/explainability/AIExplainability";
 import { DynamicAIInsights } from "@/components/explainability/DynamicAIInsights";
 import { ExportPDF } from "@/components/itinerary/ExportPDF";
 import { ActivityCheckbox } from "@/components/itinerary/ActivityCheckbox";
+import { TripCountdown } from "@/components/itinerary/TripCountdown";
+import { ActivityProgressTracker } from "@/components/itinerary/ActivityProgressTracker";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
 import { SharedTripToggle } from "@/components/shared-trip/SharedTripToggle";
@@ -78,6 +80,9 @@ export default function ItineraryDetailPage() {
 
   const aiExplanation = itinerary.ai_explanation as any;
   const destination = itinerary.destinations;
+  const totalActivities = itinerary.itinerary_days?.reduce(
+    (sum: number, day: any) => sum + (day.activities?.length || 0), 0
+  ) || 0;
 
   return (
     <div className="min-h-screen bg-background">
@@ -135,6 +140,16 @@ export default function ItineraryDetailPage() {
                 name={destination.name}
               />
             )}
+
+            {/* Trip Countdown */}
+            {itinerary.start_date && (
+              <div className="mt-4">
+                <TripCountdown
+                  startDate={itinerary.start_date}
+                  tripName={itinerary.destination_name || itinerary.title}
+                />
+              </div>
+            )}
           </div>
         </div>
       </section>
@@ -154,6 +169,14 @@ export default function ItineraryDetailPage() {
 
               {/* Day-by-Day Itinerary with Checkboxes */}
               <TabsContent value="itinerary" className="space-y-6">
+                {/* Activity Progress Tracker */}
+                {totalActivities > 0 && (
+                  <ActivityProgressTracker
+                    itineraryId={itinerary.id}
+                    totalActivities={totalActivities}
+                  />
+                )}
+
                 <Card className="p-4 bg-primary/5 border-primary/20">
                   <div className="flex items-center gap-2 text-sm">
                     <span className="text-primary font-medium">✨ Pro Tip:</span>
@@ -194,12 +217,13 @@ export default function ItineraryDetailPage() {
                           <div className="space-y-3">
                             {day.activities
                               .sort((a: any, b: any) => a.order_index - b.order_index)
-                              .map((act: any, idx: number) => (
+                                 .map((act: any, idx: number) => (
                                 <ActivityCheckbox
                                   key={act.id}
                                   activity={act}
                                   index={idx}
                                   destinationName={itinerary.destination_name || undefined}
+                                  itineraryId={itinerary.id}
                                 />
                               ))}
                           </div>
