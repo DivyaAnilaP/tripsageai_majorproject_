@@ -5,6 +5,8 @@ import { Navbar } from "@/components/layout/Navbar";
 import { Footer } from "@/components/layout/Footer";
 import { DestinationCard } from "@/components/destinations/DestinationCard";
 import { CustomerReviews } from "@/components/reviews/CustomerReviews";
+import { AITravelQuote } from "@/components/home/AITravelQuote";
+import { useSavedDestinations } from "@/components/destinations/useSavedDestinations";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import {
@@ -20,6 +22,7 @@ import {
 } from "lucide-react";
 
 export default function Index() {
+  const { savedIds, refresh: refreshSaved } = useSavedDestinations();
   const { data: featuredDestinations, isLoading } = useQuery({
     queryKey: ["featured-destinations"],
     queryFn: async () => {
@@ -215,7 +218,12 @@ export default function Index() {
           ) : (
             <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
               {featuredDestinations?.map((destination) => (
-                <DestinationCard key={destination.id} destination={destination} />
+                <DestinationCard
+                  key={destination.id}
+                  destination={destination}
+                  isSaved={savedIds.includes(destination.id)}
+                  onSaveToggle={refreshSaved}
+                />
               ))}
             </div>
           )}
@@ -227,6 +235,13 @@ export default function Index() {
               </Link>
             </Button>
           </div>
+        </div>
+      </section>
+
+      {/* AI Travel Quote */}
+      <section className="py-12">
+        <div className="container mx-auto px-4 max-w-2xl">
+          <AITravelQuote />
         </div>
       </section>
 
