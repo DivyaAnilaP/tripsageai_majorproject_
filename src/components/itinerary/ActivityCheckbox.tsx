@@ -1,8 +1,10 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Badge } from "@/components/ui/badge";
 import { MapPin, Clock, UtensilsCrossed, Check } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/hooks/useAuth";
 
 interface ActivityCheckboxProps {
   activity: {
@@ -16,6 +18,7 @@ interface ActivityCheckboxProps {
   };
   index: number;
   destinationName?: string;
+  itineraryId?: string;
 }
 
 // Local food recommendations by destination/region
@@ -62,27 +65,51 @@ const foodRecommendations: Record<string, { dish: string; description: string }[
   ],
 };
 
-export function ActivityCheckbox({ activity, index, destinationName, itineraryId }: ActivityCheckboxProps & { itineraryId?: string }) {
-  const storageKey = itineraryId ? `activity-progress-${itineraryId}` : null;
-  
-  const [isVisited, setIsVisited] = useState(() => {
-    if (!storageKey) return false;
-    try {
-      const saved = JSON.parse(localStorage.getItem(storageKey) || "{}");
-      return !!saved[activity.id];
-    } catch { return false; }
-  });
+export function ActivityCheckbox({ activity, index, destinationName, itineraryId }: ActivityCheckboxProps) {
+  const { user } = useAuth();
+  const [isVisited, setIsVisited] = useState(false);
   const [showFood, setShowFood] = useState(false);
+  const [isToggling, setIsToggling] = useState(false);
 
-  const handleToggle = (checked: boolean) => {
+  // Load initial state from database
+  useEffect(() => {
+    if (!user || !itineraryId) return;
+    supabase
+      .from("activity_completions")
+      .select("id")
+      .eq("user_id", user.id)
+      .eq("activity_id", activity.id)
+      .maybeSingle()
+      .then(({ data }) => {
+        setIsVisited(!!data);
+      });
+  }, [user, activity.id, itineraryId]);
+
+  const handleToggle = async (checked: boolean) => {
+    if (!user || !itineraryId || isToggling) return;
+    setIsToggling(true);
     setIsVisited(checked);
-    if (storageKey) {
-      try {
-        const saved = JSON.parse(localStorage.getItem(storageKey) || "{}");
-        saved[activity.id] = checked;
-        localStorage.setItem(storageKey, JSON.stringify(saved));
-        window.dispatchEvent(new Event("activity-toggled"));
-      } catch {}
+
+    try {
+      if (checked) {
+        await supabase.from("activity_completions").insert({
+          user_id: user.id,
+          activity_id: activity.id,
+          itinerary_id: itineraryId,
+        });
+      } else {
+        await supabase
+          .from("activity_completions")
+          .delete()
+          .eq("user_id", user.id)
+          .eq("activity_id", activity.id);
+      }
+      // Notify progress tracker
+      window.dispatchEvent(new Event("activity-toggled"));
+    } catch {
+      setIsVisited(!checked); // revert on error
+    } finally {
+      setIsToggling(false);
     }
   };
 
@@ -95,7 +122,7 @@ export function ActivityCheckbox({ activity, index, destinationName, itineraryId
       className={cn(
         "p-4 rounded-lg border transition-all duration-300",
         isVisited 
-          ? "bg-green-500/10 border-green-500/30" 
+          ? "bg-secondary/10 border-secondary/30" 
           : "bg-muted/50 border-border/50 hover:border-primary/30"
       )}
     >
@@ -105,7 +132,7 @@ export function ActivityCheckbox({ activity, index, destinationName, itineraryId
             <div className={cn(
               "w-6 h-6 rounded-full flex items-center justify-center text-xs font-medium transition-colors",
               isVisited 
-                ? "bg-green-500 text-white" 
+                ? "bg-secondary text-secondary-foreground" 
                 : "bg-primary/10 text-primary"
             )}>
               {isVisited ? <Check className="h-3 w-3" /> : index + 1}
@@ -114,7 +141,8 @@ export function ActivityCheckbox({ activity, index, destinationName, itineraryId
               id={`activity-${activity.id}`}
               checked={isVisited}
               onCheckedChange={(checked) => handleToggle(checked === true)}
-              className="data-[state=checked]:bg-green-500 data-[state=checked]:border-green-500"
+              disabled={isToggling || !user}
+              className="data-[state=checked]:bg-secondary data-[state=checked]:border-secondary"
             />
           </div>
           <div className="flex-1">
@@ -134,7 +162,7 @@ export function ActivityCheckbox({ activity, index, destinationName, itineraryId
               </p>
             )}
             {isVisited && (
-              <div className="mt-2 text-sm text-green-600 flex items-center gap-1">
+              <div className="mt-2 text-sm text-secondary flex items-center gap-1">
                 <Check className="h-4 w-4" />
                 Visited! Great job exploring!
               </div>
@@ -169,28 +197,26 @@ export function ActivityCheckbox({ activity, index, destinationName, itineraryId
           </Badge>
         )}
         
-        {/* Food Recommendation Button */}
         <button
           onClick={() => setShowFood(!showFood)}
-          className="inline-flex items-center gap-1 text-xs text-orange-600 hover:text-orange-700 bg-orange-100 hover:bg-orange-200 px-2 py-1 rounded-full transition-colors"
+          className="inline-flex items-center gap-1 text-xs text-primary hover:text-primary/80 bg-primary/10 hover:bg-primary/20 px-2 py-1 rounded-full transition-colors"
         >
           <UtensilsCrossed className="h-3 w-3" />
           {showFood ? "Hide Food Tip" : "Local Food to Try!"}
         </button>
       </div>
 
-      {/* Food Recommendation */}
       {showFood && (
-        <div className="mt-3 ml-9 p-3 bg-gradient-to-r from-orange-50 to-yellow-50 dark:from-orange-950/30 dark:to-yellow-950/30 rounded-lg border border-orange-200 dark:border-orange-800">
+        <div className="mt-3 ml-9 p-3 bg-gradient-to-r from-primary/5 to-marigold/5 rounded-lg border border-primary/20">
           <div className="flex items-start gap-2">
-            <div className="w-8 h-8 rounded-full bg-gradient-to-r from-orange-400 to-red-400 flex items-center justify-center flex-shrink-0">
-              <UtensilsCrossed className="h-4 w-4 text-white" />
+            <div className="w-8 h-8 rounded-full bg-gradient-primary flex items-center justify-center flex-shrink-0">
+              <UtensilsCrossed className="h-4 w-4 text-primary-foreground" />
             </div>
             <div>
-              <h5 className="font-semibold text-orange-800 dark:text-orange-200">
+              <h5 className="font-semibold text-foreground">
                 🍽️ Try: {randomFood.dish}
               </h5>
-              <p className="text-sm text-orange-700 dark:text-orange-300 mt-1">
+              <p className="text-sm text-muted-foreground mt-1">
                 {randomFood.description}
               </p>
             </div>
