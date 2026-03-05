@@ -62,9 +62,29 @@ const foodRecommendations: Record<string, { dish: string; description: string }[
   ],
 };
 
-export function ActivityCheckbox({ activity, index, destinationName }: ActivityCheckboxProps) {
-  const [isVisited, setIsVisited] = useState(false);
+export function ActivityCheckbox({ activity, index, destinationName, itineraryId }: ActivityCheckboxProps & { itineraryId?: string }) {
+  const storageKey = itineraryId ? `activity-progress-${itineraryId}` : null;
+  
+  const [isVisited, setIsVisited] = useState(() => {
+    if (!storageKey) return false;
+    try {
+      const saved = JSON.parse(localStorage.getItem(storageKey) || "{}");
+      return !!saved[activity.id];
+    } catch { return false; }
+  });
   const [showFood, setShowFood] = useState(false);
+
+  const handleToggle = (checked: boolean) => {
+    setIsVisited(checked);
+    if (storageKey) {
+      try {
+        const saved = JSON.parse(localStorage.getItem(storageKey) || "{}");
+        saved[activity.id] = checked;
+        localStorage.setItem(storageKey, JSON.stringify(saved));
+        window.dispatchEvent(new Event("activity-toggled"));
+      } catch {}
+    }
+  };
 
   // Get food recommendations for the destination
   const foods = foodRecommendations[destinationName || ""] || foodRecommendations["default"];
@@ -93,7 +113,7 @@ export function ActivityCheckbox({ activity, index, destinationName }: ActivityC
             <Checkbox
               id={`activity-${activity.id}`}
               checked={isVisited}
-              onCheckedChange={(checked) => setIsVisited(checked === true)}
+              onCheckedChange={(checked) => handleToggle(checked === true)}
               className="data-[state=checked]:bg-green-500 data-[state=checked]:border-green-500"
             />
           </div>
