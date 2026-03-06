@@ -1,0 +1,1 @@
+UPDATE destinations SET image_url = 'https://orobnqtvxmjuicwsrnvf.supabase.co/storage/v1/object/public/destination-images/konark.jpg' WHERE id = '97480bfd-37b4-4c8f-94e8-573bfe10e0c6';
