@@ -16,8 +16,8 @@ serve(async (req) => {
       // Fallback quotes if no API key
       return new Response(
         JSON.stringify({
-          quote: "The world is a book, and those who do not travel read only one page.",
-          author: "Saint Augustine"
+          quote: "Once a year, go someplace you've never been before.",
+          author: "Dalai Lama"
         }),
         { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       );
@@ -61,8 +61,8 @@ serve(async (req) => {
 
     return new Response(
       JSON.stringify({
-        quote: "Travel is the only thing you buy that makes you richer.",
-        author: "Anonymous"
+        quote: "Life is either a daring adventure or nothing at all.",
+        author: "Helen Keller"
       }),
       { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
     );
@@ -71,8 +71,8 @@ serve(async (req) => {
     console.error('Error generating quote:', error);
     return new Response(
       JSON.stringify({
-        quote: "Not all those who wander are lost.",
-        author: "J.R.R. Tolkien"
+        quote: "Once a year, go someplace you've never been before.",
+        author: "Dalai Lama"
       }),
       { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
     );
