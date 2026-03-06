@@ -58,18 +58,6 @@ export function AITravelQuote() {
         </p>
         <p className="text-sm text-muted-foreground font-medium">— {currentQuote.author}</p>
       </div>
-      <div className="flex justify-center mt-4">
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={fetchQuote}
-          disabled={isLoading}
-          className="gap-1.5 text-muted-foreground hover:text-primary"
-        >
-          <RefreshCw className={`h-3.5 w-3.5 ${isLoading ? "animate-spin" : ""}`} />
-          New Quote
-        </Button>
-      </div>
     </Card>
   );
 }
