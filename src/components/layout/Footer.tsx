@@ -115,7 +115,7 @@ export function Footer() {
         </div>
 
         <div className="border-t border-border mt-8 pt-8 text-center text-sm text-muted-foreground">
-          <p>© {new Date().getFullYear()} TripSage AI. Made with ❤️ for travelers by Divya Anila Pantangi.</p>
+          <p>© {new Date().getFullYear()} TripSage AI. Made  for travelers by Divya Anila Pantangi.</p>
         </div>
       </div>
     </footer>
