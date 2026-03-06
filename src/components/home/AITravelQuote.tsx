@@ -9,8 +9,8 @@ interface QuoteData {
 }
 
 const fallbackQuote: QuoteData = {
-  quote: "The world is a book, and those who do not travel read only one page.",
-  author: "Saint Augustine",
+  quote: "Travel makes one modest. You see what a tiny place you occupy in the world.",
+  author: "Gustave Flaubert",
 };
 
 export function AITravelQuote() {
