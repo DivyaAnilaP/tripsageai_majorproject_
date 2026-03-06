@@ -1,0 +1,5 @@
+UPDATE destinations SET image_url = 'https://orobnqtvxmjuicwsrnvf.supabase.co/storage/v1/object/public/destination-images/coorg.jpg' WHERE id = '7ee784fe-932b-4e84-8234-2f38e2e72768';
+UPDATE destinations SET image_url = 'https://orobnqtvxmjuicwsrnvf.supabase.co/storage/v1/object/public/destination-images/haridwar.jpg' WHERE id = 'd861e935-67aa-4e60-a4eb-23fd240515d5';
+UPDATE destinations SET image_url = 'https://orobnqtvxmjuicwsrnvf.supabase.co/storage/v1/object/public/destination-images/dharamshala.jpg' WHERE id = 'a25c3700-8154-47fb-9af1-1511ad99bd01';
+UPDATE destinations SET image_url = 'https://orobnqtvxmjuicwsrnvf.supabase.co/storage/v1/object/public/destination-images/cherrapunji.jpg' WHERE id = '73f3e3ba-4413-45b8-91d2-14855229a9a0';
+UPDATE destinations SET image_url = 'https://orobnqtvxmjuicwsrnvf.supabase.co/storage/v1/object/public/destination-images/ladakh.jpg' WHERE id = '00d31c78-eaad-4ba7-9c83-576dce0d51ca';
