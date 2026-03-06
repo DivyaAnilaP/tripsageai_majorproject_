@@ -1,7 +1,6 @@
 import { useState, useEffect, useCallback } from "react";
 import { Card } from "@/components/ui/card";
-import { Quote, RefreshCw } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Quote } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 
 interface QuoteData {
