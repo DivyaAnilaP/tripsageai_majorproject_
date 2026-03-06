@@ -71,6 +71,56 @@ serve(async (req) => {
   }
 
   try {
+    /* ===== AUTH CHECK ===== */
+    const authHeader = req.headers.get("authorization");
+    if (!authHeader?.startsWith("Bearer ")) {
+      return new Response(
+        JSON.stringify({ error: "Unauthorized" }),
+        { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+
+    const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
+    const supabaseAnonKey = Deno.env.get("SUPABASE_ANON_KEY")!;
+    const supabase = createClient(supabaseUrl, supabaseAnonKey, {
+      global: { headers: { Authorization: authHeader } },
+    });
+
+    const token = authHeader.replace("Bearer ", "");
+    const { data: claimsData, error: claimsError } = await supabase.auth.getClaims(token);
+    if (claimsError || !claimsData?.claims) {
+      return new Response(
+        JSON.stringify({ error: "Unauthorized" }),
+        { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+
+    const userId = claimsData.claims.sub as string;
+
+    /* ===== RATE LIMIT: max 5 generations per user per day ===== */
+    const serviceClient = createClient(supabaseUrl, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+    const oneDayAgo = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
+
+    const { count, error: rlError } = await serviceClient
+      .from("rate_limit_logs")
+      .select("*", { count: "exact", head: true })
+      .eq("identifier", userId)
+      .eq("action", "generate_itinerary")
+      .gte("created_at", oneDayAgo);
+
+    if (!rlError && (count ?? 0) >= 5) {
+      return new Response(
+        JSON.stringify({ error: "Rate limit exceeded. Max 5 itinerary generations per day." }),
+        { status: 429, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+
+    // Log this generation for rate limiting
+    await serviceClient.from("rate_limit_logs").insert({
+      identifier: userId,
+      action: "generate_itinerary",
+    });
+
     const {
       destination,
       duration,
