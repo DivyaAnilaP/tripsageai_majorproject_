@@ -9,8 +9,8 @@ interface QuoteData {
 }
 
 const fallbackQuote: QuoteData = {
-  quote: "Travel makes one modest. You see what a tiny place you occupy in the world.",
-  author: "Gustave Flaubert",
+  quote: "Once a year, go someplace you've never been before.",
+  author: "Dalai Lama",
 };
 
 export function AITravelQuote() {
