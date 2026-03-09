@@ -50,7 +50,7 @@ serve(async (req) => {
       body: JSON.stringify({
         from: 'TripSage AI <onboarding@resend.dev>',
         to: [email],
-        subject: '🌍 Welcome to TripSage Newsletter!',
+        subject: '🌍 Welcome to TripSage AI Newsletter!',
         html: `
           <!DOCTYPE html>
           <html>
