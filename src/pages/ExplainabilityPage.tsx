@@ -45,7 +45,7 @@ export default function ExplainabilityPage() {
 
   const modelMetrics = [
     { label: "Training Data Points", value: "2.5M+", description: "Traveler reviews and itineraries" },
-    { label: "Destinations Covered", value: "500+", description: "Across all 28 Indian states" },
+    { label: "Destinations Covered", value: "50+", description: "Across all 28 Indian states" },
     { label: "Accuracy Rate", value: "94.7%", description: "User satisfaction score" },
     { label: "Model Version", value: "v2.0", description: "TripSage Deep Learning" },
   ];
