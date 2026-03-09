@@ -80,7 +80,7 @@ export default function PhoneAuthPage() {
         });
       }
 
-      toast.success(data.is_new_user ? "Welcome to TripSage!" : "Welcome back!");
+      toast.success(data.is_new_user ? "Welcome to TripSage AI!" : "Welcome back!");
       navigate("/");
     } catch (error: any) {
       console.error('Verify OTP error:', error);
