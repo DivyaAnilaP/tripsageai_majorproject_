@@ -32,6 +32,7 @@ serve(async (req) => {
 
     const MSG91_AUTH_KEY = Deno.env.get('MSG91_AUTH_KEY');
     const MSG91_TEMPLATE_ID = Deno.env.get('MSG91_TEMPLATE_ID');
+    const MSG91_SENDER_ID = Deno.env.get('MSG91_SENDER_ID');
 
     if (!MSG91_AUTH_KEY || !MSG91_TEMPLATE_ID) {
       return new Response(
@@ -112,7 +113,10 @@ serve(async (req) => {
         body: JSON.stringify({
           template_id: MSG91_TEMPLATE_ID,
           mobile: mobileWithCountry,
-          otp: otp,
+          otp,
+          otp_expiry: 5,
+          realTimeResponse: 1,
+          ...(MSG91_SENDER_ID ? { sender: MSG91_SENDER_ID } : {}),
         }),
       }),
     ]);
@@ -127,10 +131,14 @@ serve(async (req) => {
 
     const msg91Data = await msg91Response.json();
 
-    if (msg91Data.type !== 'success') {
-      console.error('MSG91 error:', msg91Data);
+    const isAccepted =
+      msg91Response.ok &&
+      (msg91Data?.type === 'success' || msg91Data?.message === 'OTP sent successfully');
+
+    if (!isAccepted) {
+      console.error('MSG91 error:', { status: msg91Response.status, data: msg91Data });
       return new Response(
-        JSON.stringify({ error: 'Failed to send OTP. Please try again.' }),
+        JSON.stringify({ error: msg91Data?.message || 'Failed to send OTP. Please try again.' }),
         { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       );
     }
