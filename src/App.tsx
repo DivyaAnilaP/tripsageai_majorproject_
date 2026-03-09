@@ -13,7 +13,7 @@ import ItineraryDetailPage from "./pages/ItineraryDetailPage";
 import AboutPage from "./pages/AboutPage";
 import LoginPage from "./pages/LoginPage";
 import SignupPage from "./pages/SignupPage";
-import PhoneAuthPage from "./pages/PhoneAuthPage";
+
 import ProfilePage from "./pages/ProfilePage";
 import SharedTripPage from "./pages/SharedTripPage";
 import NotFound from "./pages/NotFound";
@@ -38,7 +38,7 @@ const App = () => (
             <Route path="/about" element={<AboutPage />} />
             <Route path="/login" element={<LoginPage />} />
             <Route path="/signup" element={<SignupPage />} />
-            <Route path="/phone-auth" element={<PhoneAuthPage />} />
+            
             <Route path="/profile" element={<ProfilePage />} />
             {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
             <Route path="*" element={<NotFound />} />
