@@ -159,12 +159,12 @@ export default function ItineraryDetailPage() {
         <div className="container mx-auto px-4">
           <div className="max-w-4xl mx-auto">
             <Tabs defaultValue="itinerary" className="space-y-6">
-              <TabsList className="grid w-full grid-cols-5">
-                <TabsTrigger value="itinerary">📋 Itinerary</TabsTrigger>
-                <TabsTrigger value="transport">🚆 Transport</TabsTrigger>
-                <TabsTrigger value="relatives">👨‍👩‍👧‍👦 Relatives</TabsTrigger>
-                <TabsTrigger value="insights">🧠 AI Insights</TabsTrigger>
-                <TabsTrigger value="dynamic">📊 Analysis</TabsTrigger>
+              <TabsList className="grid w-full grid-cols-3 sm:grid-cols-5 h-auto">
+                <TabsTrigger value="itinerary" className="text-xs sm:text-sm py-2">📋 Itinerary</TabsTrigger>
+                <TabsTrigger value="transport" className="text-xs sm:text-sm py-2">🚆 Transport</TabsTrigger>
+                <TabsTrigger value="relatives" className="text-xs sm:text-sm py-2">👨‍👩‍👧‍👦 Relatives</TabsTrigger>
+                <TabsTrigger value="insights" className="text-xs sm:text-sm py-2">🧠 Insights</TabsTrigger>
+                <TabsTrigger value="dynamic" className="text-xs sm:text-sm py-2">📊 Analysis</TabsTrigger>
               </TabsList>
 
               {/* Day-by-Day Itinerary with Checkboxes */}
