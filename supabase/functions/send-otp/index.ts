@@ -113,7 +113,10 @@ serve(async (req) => {
         body: JSON.stringify({
           template_id: MSG91_TEMPLATE_ID,
           mobile: mobileWithCountry,
-          otp: otp,
+          otp,
+          otp_expiry: 5,
+          realTimeResponse: 1,
+          ...(MSG91_SENDER_ID ? { sender: MSG91_SENDER_ID } : {}),
         }),
       }),
     ]);
