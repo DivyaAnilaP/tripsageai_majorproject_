@@ -87,7 +87,7 @@ serve(async (req) => {
                   
                   <p style="color: #888888; font-size: 14px; line-height: 1.6; margin: 20px 0 0; text-align: center;">
                     Happy travels! 🌏<br>
-                    The TripSage Team
+                    The TripSage AI Team
                   </p>
                 </div>
                 
