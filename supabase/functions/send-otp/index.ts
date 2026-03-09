@@ -131,10 +131,14 @@ serve(async (req) => {
 
     const msg91Data = await msg91Response.json();
 
-    if (msg91Data.type !== 'success') {
-      console.error('MSG91 error:', msg91Data);
+    const isAccepted =
+      msg91Response.ok &&
+      (msg91Data?.type === 'success' || msg91Data?.message === 'OTP sent successfully');
+
+    if (!isAccepted) {
+      console.error('MSG91 error:', { status: msg91Response.status, data: msg91Data });
       return new Response(
-        JSON.stringify({ error: 'Failed to send OTP. Please try again.' }),
+        JSON.stringify({ error: msg91Data?.message || 'Failed to send OTP. Please try again.' }),
         { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       );
     }
