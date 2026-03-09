@@ -87,7 +87,7 @@ export default function Index() {
               <Sparkles className="mr-1 h-3 w-3" />
               AI-Powered Travel Planning
             </Badge>
-            <h1 className="text-4xl md:text-6xl lg:text-7xl font-bold mb-6 leading-tight">
+            <h1 className="text-3xl sm:text-4xl md:text-6xl lg:text-7xl font-bold mb-4 sm:mb-6 leading-tight">
               Discover India with{" "}
               <span className="text-gradient-cultural">Intelligent</span> Travel
               Planning
