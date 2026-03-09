@@ -249,9 +249,9 @@ export default function Index() {
       <CustomerReviews />
 
       {/* CTA Section */}
-      <section className="py-20">
+      <section className="py-12 sm:py-20">
         <div className="container mx-auto px-4">
-          <div className="relative overflow-hidden rounded-3xl bg-gradient-cultural p-8 md:p-16 text-center">
+          <div className="relative overflow-hidden rounded-2xl sm:rounded-3xl bg-gradient-cultural p-6 sm:p-8 md:p-16 text-center">
             <div className="absolute inset-0 pattern-mandala opacity-10" />
             <div className="relative z-10">
               <h2 className="text-3xl md:text-5xl font-bold text-primary-foreground mb-4">
