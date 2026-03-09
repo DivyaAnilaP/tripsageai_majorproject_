@@ -32,6 +32,7 @@ serve(async (req) => {
 
     const MSG91_AUTH_KEY = Deno.env.get('MSG91_AUTH_KEY');
     const MSG91_TEMPLATE_ID = Deno.env.get('MSG91_TEMPLATE_ID');
+    const MSG91_SENDER_ID = Deno.env.get('MSG91_SENDER_ID');
 
     if (!MSG91_AUTH_KEY || !MSG91_TEMPLATE_ID) {
       return new Response(
