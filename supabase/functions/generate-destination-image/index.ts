@@ -12,6 +12,56 @@ serve(async (req) => {
   }
 
   try {
+    /* ===== AUTH CHECK ===== */
+    const authHeader = req.headers.get('authorization');
+    if (!authHeader?.startsWith('Bearer ')) {
+      return new Response(
+        JSON.stringify({ error: 'Unauthorized' }),
+        { status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+
+    const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
+    const supabaseAnonKey = Deno.env.get('SUPABASE_ANON_KEY')!;
+    const authClient = createClient(supabaseUrl, supabaseAnonKey, {
+      global: { headers: { Authorization: authHeader } },
+    });
+
+    const token = authHeader.replace('Bearer ', '');
+    const { data: claimsData, error: claimsError } = await authClient.auth.getClaims(token);
+    if (claimsError || !claimsData?.claims) {
+      return new Response(
+        JSON.stringify({ error: 'Unauthorized' }),
+        { status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+
+    const userId = claimsData.claims.sub as string;
+
+    /* ===== RATE LIMIT: max 10 image generations per user per day ===== */
+    const serviceClient = createClient(supabaseUrl, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
+    const oneDayAgo = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
+
+    const { count, error: rlError } = await serviceClient
+      .from('rate_limit_logs')
+      .select('*', { count: 'exact', head: true })
+      .eq('identifier', userId)
+      .eq('action', 'generate_destination_image')
+      .gte('created_at', oneDayAgo);
+
+    if (!rlError && (count ?? 0) >= 10) {
+      return new Response(
+        JSON.stringify({ error: 'Rate limit exceeded. Max 10 image generations per day.' }),
+        { status: 429, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+
+    // Log this generation for rate limiting
+    await serviceClient.from('rate_limit_logs').insert({
+      identifier: userId,
+      action: 'generate_destination_image',
+    });
+
     const { destinationName, destinationId } = await req.json();
 
     if (!destinationName) {
@@ -29,7 +79,7 @@ serve(async (req) => {
       );
     }
 
-    console.log(`Generating AI image for: ${destinationName}`);
+    console.log(`Generating AI image for: ${destinationName} (user: ${userId})`);
 
     // Generate image using Lovable AI
     const aiResponse = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
@@ -92,14 +142,10 @@ serve(async (req) => {
       bytes[i] = binaryString.charCodeAt(i);
     }
 
-    // Upload to Supabase Storage
-    const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
-    const supabaseServiceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
-    const supabase = createClient(supabaseUrl, supabaseServiceKey);
-
+    // Upload to Supabase Storage using service role
     const fileName = `${destinationName.toLowerCase().replace(/\s+/g, '-')}-${Date.now()}.png`;
 
-    const { data: uploadData, error: uploadError } = await supabase.storage
+    const { data: uploadData, error: uploadError } = await serviceClient.storage
       .from('destination-images')
       .upload(fileName, bytes, {
         contentType: 'image/png',
@@ -115,7 +161,7 @@ serve(async (req) => {
     }
 
     // Get public URL
-    const { data: publicUrlData } = supabase.storage
+    const { data: publicUrlData } = serviceClient.storage
       .from('destination-images')
       .getPublicUrl(fileName);
 
@@ -124,7 +170,7 @@ serve(async (req) => {
 
     // Update destination record if ID provided
     if (destinationId) {
-      const { error: updateError } = await supabase
+      const { error: updateError } = await serviceClient
         .from('destinations')
         .update({ image_url: publicUrl })
         .eq('id', destinationId);
