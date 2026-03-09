@@ -13,7 +13,7 @@ import ItineraryDetailPage from "./pages/ItineraryDetailPage";
 import AboutPage from "./pages/AboutPage";
 import LoginPage from "./pages/LoginPage";
 import SignupPage from "./pages/SignupPage";
-import PhoneAuthPage from "./pages/PhoneAuthPage";
+
 import ProfilePage from "./pages/ProfilePage";
 import SharedTripPage from "./pages/SharedTripPage";
 import NotFound from "./pages/NotFound";
