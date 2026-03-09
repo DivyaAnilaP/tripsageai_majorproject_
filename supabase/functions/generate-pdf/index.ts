@@ -333,7 +333,6 @@ serve(async (req) => {
           `).join('')}
         </div>
       `).join('')}
-  }
   </div>
 
   ${aiExplanation?.explanation?.tips?.length > 0 ? `
