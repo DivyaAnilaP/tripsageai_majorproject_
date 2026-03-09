@@ -93,7 +93,7 @@ export default function ItineraryDetailPage() {
         <div className="container mx-auto px-4">
           <div className="max-w-4xl mx-auto">
             <Badge className="mb-4">{itinerary.status}</Badge>
-            <h1 className="text-4xl font-bold mb-2">{itinerary.title}</h1>
+            <h1 className="text-2xl sm:text-4xl font-bold mb-2">{itinerary.title}</h1>
             <div className="flex flex-wrap items-center gap-4 text-muted-foreground mb-6">
               {itinerary.destination_name && (
                 <span className="flex items-center gap-1">

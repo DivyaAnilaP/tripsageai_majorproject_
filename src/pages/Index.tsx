@@ -254,7 +254,7 @@ export default function Index() {
           <div className="relative overflow-hidden rounded-2xl sm:rounded-3xl bg-gradient-cultural p-6 sm:p-8 md:p-16 text-center">
             <div className="absolute inset-0 pattern-mandala opacity-10" />
             <div className="relative z-10">
-              <h2 className="text-3xl md:text-5xl font-bold text-primary-foreground mb-4">
+              <h2 className="text-2xl sm:text-3xl md:text-5xl font-bold text-primary-foreground mb-4">
                 Ready to Start Your Journey?
               </h2>
               <p className="text-primary-foreground/80 text-lg mb-8 max-w-2xl mx-auto">
