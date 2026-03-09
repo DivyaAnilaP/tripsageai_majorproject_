@@ -302,7 +302,12 @@ serve(async (req) => {
 
   <div class="section">
     <h2 class="section-title">📋 Day-by-Day Itinerary</h2>
-    ${itinerary.itinerary_days
+    ${(!itinerary.itinerary_days || itinerary.itinerary_days.length === 0) ? `
+      <div style="text-align: center; padding: 40px; color: #888;">
+        <p style="font-size: 18px; margin-bottom: 8px;">📭 No itinerary days found</p>
+        <p style="font-size: 14px;">This itinerary may have been created before a recent update. Please generate a new itinerary to get full day-by-day content.</p>
+      </div>
+    ` : itinerary.itinerary_days
       ?.sort((a: any, b: any) => a.day_number - b.day_number)
       .map((day: any) => `
         <div class="day-card">
@@ -328,6 +333,7 @@ serve(async (req) => {
           `).join('')}
         </div>
       `).join('')}
+  }
   </div>
 
   ${aiExplanation?.explanation?.tips?.length > 0 ? `
