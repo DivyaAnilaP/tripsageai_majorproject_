@@ -108,29 +108,41 @@ export function TripPlannerForm({ destinations, preSelectedDestination }: TripPl
       } else if (aiResponse?.days) {
         // Save generated days
         for (const day of aiResponse.days) {
+          const dayNumber = day.dayNumber || day.day_number || day.day || 1;
+          const dayTitle = day.title || day.theme || day.location || `Day ${dayNumber}`;
+          const dayDesc = day.description || day.location || "";
+          
           const { data: dayData } = await supabase
             .from("itinerary_days")
             .insert({
               itinerary_id: itinerary.id,
-              day_number: day.dayNumber,
-              title: day.title,
-              description: day.description,
-              date: format(addDays(startDate, day.dayNumber - 1), "yyyy-MM-dd"),
+              day_number: dayNumber,
+              title: dayTitle,
+              description: dayDesc,
+              date: format(addDays(startDate, dayNumber - 1), "yyyy-MM-dd"),
             })
             .select()
             .single();
 
           if (dayData && day.activities) {
             for (let i = 0; i < day.activities.length; i++) {
-              const activity = day.activities[i];
+              const act = day.activities[i];
+              const actTitle = act.title || act.activity || act.name || "Activity";
+              const actDesc = act.description || "";
+              const actLocation = act.location || "";
+              const actCost = typeof act.cost === "number" ? act.cost : null;
+              const actDuration = act.durationMinutes || act.duration_minutes || act.duration || null;
+              const actCategory = act.category || act.type || null;
+              
               await supabase.from("activities").insert({
                 itinerary_day_id: dayData.id,
-                title: activity.title,
-                description: activity.description,
-                location: activity.location,
-                duration_minutes: activity.durationMinutes,
-                category: activity.category,
-                cost: activity.cost,
+                title: actTitle,
+                description: actDesc,
+                location: actLocation,
+                duration_minutes: actDuration,
+                category: actCategory,
+                cost: actCost,
+                start_time: act.time || act.start_time || null,
                 order_index: i,
               });
             }
