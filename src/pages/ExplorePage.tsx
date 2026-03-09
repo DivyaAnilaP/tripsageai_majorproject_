@@ -97,7 +97,7 @@ export default function ExplorePage() {
       {/* Filters */}
       <section className="py-6 border-b border-border bg-card">
         <div className="container mx-auto px-4">
-          <div className="flex flex-col md:flex-row gap-4 items-center justify-between">
+          <div className="flex flex-col gap-4 items-start sm:items-center sm:flex-row sm:justify-between">
             {/* Tags */}
             <div className="flex flex-wrap gap-2">
               {travelTags.map((tag) => (
@@ -148,7 +148,7 @@ export default function ExplorePage() {
               </p>
             </div>
           ) : (
-            <div className="grid md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-6">
               {filteredDestinations?.map((destination) => (
                 <DestinationCard key={destination.id} destination={destination} />
               ))}

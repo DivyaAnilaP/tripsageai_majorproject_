@@ -79,7 +79,7 @@ export default function Index() {
       <Navbar />
 
       {/* Hero Section */}
-      <section className="relative overflow-hidden bg-gradient-hero py-20 lg:py-32">
+      <section className="relative overflow-hidden bg-gradient-hero py-12 sm:py-20 lg:py-32">
         <div className="absolute inset-0 pattern-mandala" />
         <div className="container mx-auto px-4 relative z-10">
           <div className="max-w-4xl mx-auto text-center">
@@ -87,12 +87,12 @@ export default function Index() {
               <Sparkles className="mr-1 h-3 w-3" />
               AI-Powered Travel Planning
             </Badge>
-            <h1 className="text-4xl md:text-6xl lg:text-7xl font-bold mb-6 leading-tight">
+            <h1 className="text-3xl sm:text-4xl md:text-6xl lg:text-7xl font-bold mb-4 sm:mb-6 leading-tight">
               Discover India with{" "}
               <span className="text-gradient-cultural">Intelligent</span> Travel
               Planning
             </h1>
-            <p className="text-xl text-muted-foreground mb-8 max-w-2xl mx-auto">
+            <p className="text-base sm:text-xl text-muted-foreground mb-6 sm:mb-8 max-w-2xl mx-auto">
               Experience the magic of AI-crafted itineraries. From the palaces of
               Rajasthan to the backwaters of Kerala, let TripSage be your
               intelligent travel companion.
@@ -124,17 +124,17 @@ export default function Index() {
         </div>
 
         {/* Decorative elements */}
-        <div className="absolute top-20 left-10 w-72 h-72 bg-primary/10 rounded-full blur-3xl" />
-        <div className="absolute bottom-20 right-10 w-96 h-96 bg-secondary/10 rounded-full blur-3xl" />
+        <div className="absolute top-20 left-10 w-72 h-72 bg-primary/10 rounded-full blur-3xl hidden sm:block" />
+        <div className="absolute bottom-20 right-10 w-96 h-96 bg-secondary/10 rounded-full blur-3xl hidden sm:block" />
       </section>
 
       {/* Stats Section */}
-      <section className="py-12 border-b border-border">
+      <section className="py-8 sm:py-12 border-b border-border">
         <div className="container mx-auto px-4">
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-8">
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-4 sm:gap-8">
             {stats.map((stat, index) => (
               <div key={index} className="text-center">
-                <div className="text-3xl md:text-4xl font-bold text-gradient-primary mb-1">
+                <div className="text-2xl sm:text-3xl md:text-4xl font-bold text-gradient-primary mb-1">
                   {stat.value}
                 </div>
                 <div className="text-muted-foreground">{stat.label}</div>
@@ -145,7 +145,7 @@ export default function Index() {
       </section>
 
       {/* Features Section */}
-      <section className="py-20">
+      <section className="py-12 sm:py-20">
         <div className="container mx-auto px-4">
           <div className="text-center mb-12">
             <Badge variant="outline" className="mb-4">
@@ -161,7 +161,7 @@ export default function Index() {
             </p>
           </div>
 
-          <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-6">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
             {features.map((feature, index) => {
               const Icon = feature.icon;
               return (
@@ -187,7 +187,7 @@ export default function Index() {
       </section>
 
       {/* Featured Destinations */}
-      <section className="py-20 bg-muted/50">
+      <section className="py-12 sm:py-20 bg-muted/50">
         <div className="container mx-auto px-4">
           <div className="flex items-center justify-between mb-12">
             <div>
@@ -207,7 +207,7 @@ export default function Index() {
           </div>
 
           {isLoading ? (
-            <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
               {[1, 2, 3].map((i) => (
                 <div
                   key={i}
@@ -216,7 +216,7 @@ export default function Index() {
               ))}
             </div>
           ) : (
-            <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
               {featuredDestinations?.map((destination) => (
                 <DestinationCard
                   key={destination.id}
@@ -249,12 +249,12 @@ export default function Index() {
       <CustomerReviews />
 
       {/* CTA Section */}
-      <section className="py-20">
+      <section className="py-12 sm:py-20">
         <div className="container mx-auto px-4">
-          <div className="relative overflow-hidden rounded-3xl bg-gradient-cultural p-8 md:p-16 text-center">
+          <div className="relative overflow-hidden rounded-2xl sm:rounded-3xl bg-gradient-cultural p-6 sm:p-8 md:p-16 text-center">
             <div className="absolute inset-0 pattern-mandala opacity-10" />
             <div className="relative z-10">
-              <h2 className="text-3xl md:text-5xl font-bold text-primary-foreground mb-4">
+              <h2 className="text-2xl sm:text-3xl md:text-5xl font-bold text-primary-foreground mb-4">
                 Ready to Start Your Journey?
               </h2>
               <p className="text-primary-foreground/80 text-lg mb-8 max-w-2xl mx-auto">
