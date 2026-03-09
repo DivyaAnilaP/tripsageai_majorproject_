@@ -1,3 +1,4 @@
+import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -10,7 +11,9 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { formatDistanceToNow } from "date-fns";
+import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/hooks/useAuth";
+import { toast } from "sonner";
 
 interface ItineraryCardProps {
   itinerary: {
@@ -48,6 +51,67 @@ const statusColors: Record<string, string> = {
 };
 
 export function ItineraryCard({ itinerary, isOwner, onDelete, onTogglePublic }: ItineraryCardProps) {
+  const { user } = useAuth();
+  const [isLiked, setIsLiked] = useState(false);
+  const [likesCount, setLikesCount] = useState(itinerary.likes_count || 0);
+  const [likeLoading, setLikeLoading] = useState(false);
+
+  useEffect(() => {
+    if (user) {
+      supabase
+        .from("itinerary_likes")
+        .select("id")
+        .eq("itinerary_id", itinerary.id)
+        .eq("user_id", user.id)
+        .maybeSingle()
+        .then(({ data }) => {
+          if (data) setIsLiked(true);
+        });
+    }
+  }, [user, itinerary.id]);
+
+  const handleLike = async (e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (!user) {
+      toast.error("Please sign in to like itineraries");
+      return;
+    }
+    if (likeLoading) return;
+    setLikeLoading(true);
+
+    try {
+      if (isLiked) {
+        await supabase
+          .from("itinerary_likes")
+          .delete()
+          .eq("itinerary_id", itinerary.id)
+          .eq("user_id", user.id);
+        setIsLiked(false);
+        setLikesCount((c) => Math.max(0, c - 1));
+        // Update the itinerary likes_count
+        await supabase
+          .from("itineraries")
+          .update({ likes_count: Math.max(0, likesCount - 1) })
+          .eq("id", itinerary.id);
+      } else {
+        await supabase
+          .from("itinerary_likes")
+          .insert({ itinerary_id: itinerary.id, user_id: user.id });
+        setIsLiked(true);
+        setLikesCount((c) => c + 1);
+        await supabase
+          .from("itineraries")
+          .update({ likes_count: likesCount + 1 })
+          .eq("id", itinerary.id);
+      }
+    } catch {
+      toast.error("Failed to update like");
+    } finally {
+      setLikeLoading(false);
+    }
+  };
+
   const formatDate = (date: string | null) => {
     if (!date) return "";
     return new Date(date).toLocaleDateString("en-IN", {
@@ -168,10 +232,18 @@ export function ItineraryCard({ itinerary, isOwner, onDelete, onTogglePublic }: 
         {/* Stats & Author */}
         <div className="flex items-center justify-between pt-3 border-t border-border">
           <div className="flex items-center gap-3 text-sm text-muted-foreground">
-            <span className="flex items-center gap-1">
-              <Heart className="h-4 w-4" />
-              {itinerary.likes_count || 0}
-            </span>
+            <button
+              onClick={handleLike}
+              disabled={likeLoading}
+              className="flex items-center gap-1 hover:text-destructive transition-colors cursor-pointer disabled:opacity-50"
+            >
+              <Heart
+                className={`h-4 w-4 transition-all ${
+                  isLiked ? "fill-destructive text-destructive scale-110" : ""
+                }`}
+              />
+              {likesCount}
+            </button>
             <span className="flex items-center gap-1">
               <Eye className="h-4 w-4" />
               {itinerary.views_count || 0}
