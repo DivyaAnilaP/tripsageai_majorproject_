@@ -116,7 +116,7 @@ export default function PhoneAuthPage() {
         });
       }
 
-      toast.success("Welcome to TripSage!");
+      toast.success("Welcome to TripSage AI!");
       navigate("/");
     } catch (error: any) {
       console.error('Complete registration error:', error);

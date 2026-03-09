@@ -68,7 +68,7 @@ export default function Index() {
   ];
 
   const stats = [
-    { value: "500+", label: "Destinations" },
+    { value: "50+", label: "Destinations" },
     { value: "50K+", label: "Happy Travelers" },
     { value: "4.9", label: "User Rating" },
     { value: "100%", label: "AI Accuracy" },

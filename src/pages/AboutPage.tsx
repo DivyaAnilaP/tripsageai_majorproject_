@@ -11,7 +11,7 @@ export default function AboutPage() {
       <section className="bg-gradient-hero py-16 border-b border-border">
         <div className="container mx-auto px-4 text-center">
           <Badge variant="outline" className="mb-4"><Info className="mr-1 h-3 w-3" />About Us</Badge>
-          <h1 className="text-4xl md:text-5xl font-bold mb-4">About <span className="text-gradient-primary">TripSage</span></h1>
+          <h1 className="text-4xl md:text-5xl font-bold mb-4">About <span className="text-gradient-primary">TripSage AI</span></h1>
           <p className="text-muted-foreground text-lg max-w-2xl mx-auto">We're on a mission to make travel planning effortless with AI-powered personalization.</p>
         </div>
       </section>

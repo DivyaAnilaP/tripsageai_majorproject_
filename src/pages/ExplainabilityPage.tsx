@@ -251,7 +251,7 @@ export default function ExplainabilityPage() {
 
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4 max-w-4xl mx-auto">
             {[
-              { icon: Map, label: "Official Tourism Data", count: "500+" },
+              { icon: Map, label: "Official Tourism Data", count: "50+" },
               { icon: Users, label: "Traveler Reviews", count: "2M+" },
               { icon: Cloud, label: "Weather Patterns", count: "10Y" },
               { icon: Lightbulb, label: "Local Insights", count: "50K+" },
