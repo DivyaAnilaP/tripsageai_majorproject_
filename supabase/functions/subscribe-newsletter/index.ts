@@ -71,7 +71,7 @@ serve(async (req) => {
                   <h2 style="color: #1a1a1a; margin: 0 0 20px; font-size: 24px;">Welcome aboard, traveler! 🎉</h2>
                   
                   <p style="color: #4a4a4a; font-size: 16px; line-height: 1.6; margin: 0 0 20px;">
-                    Thank you for subscribing to the TripSage newsletter. You're now part of our community of passionate travelers exploring the incredible destinations of India.
+                    Thank you for subscribing to the TripSage AI newsletter. You're now part of our community of passionate travelers exploring the incredible destinations of India.
                   </p>
                   
                   <p style="color: #4a4a4a; font-size: 16px; line-height: 1.6; margin: 0 0 20px;">
