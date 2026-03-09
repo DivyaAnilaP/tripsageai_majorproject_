@@ -92,7 +92,7 @@ export default function Index() {
               <span className="text-gradient-cultural">Intelligent</span> Travel
               Planning
             </h1>
-            <p className="text-xl text-muted-foreground mb-8 max-w-2xl mx-auto">
+            <p className="text-base sm:text-xl text-muted-foreground mb-6 sm:mb-8 max-w-2xl mx-auto">
               Experience the magic of AI-crafted itineraries. From the palaces of
               Rajasthan to the backwaters of Kerala, let TripSage be your
               intelligent travel companion.
