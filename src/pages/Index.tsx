@@ -79,7 +79,7 @@ export default function Index() {
       <Navbar />
 
       {/* Hero Section */}
-      <section className="relative overflow-hidden bg-gradient-hero py-20 lg:py-32">
+      <section className="relative overflow-hidden bg-gradient-hero py-12 sm:py-20 lg:py-32">
         <div className="absolute inset-0 pattern-mandala" />
         <div className="container mx-auto px-4 relative z-10">
           <div className="max-w-4xl mx-auto text-center">
