@@ -48,9 +48,9 @@ serve(async (req) => {
         'Content-Type': 'application/json',
       },
       body: JSON.stringify({
-        from: 'TripSage <onboarding@resend.dev>',
+        from: 'TripSage AI <onboarding@resend.dev>',
         to: [email],
-        subject: '🌍 Welcome to TripSage Newsletter!',
+        subject: '🌍 Welcome to TripSage AI Newsletter!',
         html: `
           <!DOCTYPE html>
           <html>
@@ -62,7 +62,7 @@ serve(async (req) => {
               <div style="max-width: 600px; margin: 0 auto; background-color: #ffffff; border-radius: 12px; overflow: hidden; box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);">
                 <!-- Header -->
                 <div style="background: linear-gradient(135deg, #FF6B35 0%, #E85D04 100%); padding: 40px 30px; text-align: center;">
-                  <h1 style="color: #ffffff; margin: 0; font-size: 32px; font-weight: 700;">🧳 TripSage</h1>
+                  <h1 style="color: #ffffff; margin: 0; font-size: 32px; font-weight: 700;">🧳 TripSage AI</h1>
                   <p style="color: rgba(255,255,255,0.9); margin: 10px 0 0; font-size: 16px;">Your AI-Powered Travel Companion</p>
                 </div>
                 
@@ -71,7 +71,7 @@ serve(async (req) => {
                   <h2 style="color: #1a1a1a; margin: 0 0 20px; font-size: 24px;">Welcome aboard, traveler! 🎉</h2>
                   
                   <p style="color: #4a4a4a; font-size: 16px; line-height: 1.6; margin: 0 0 20px;">
-                    Thank you for subscribing to the TripSage newsletter. You're now part of our community of passionate travelers exploring the incredible destinations of India.
+                    Thank you for subscribing to the TripSage AI newsletter. You're now part of our community of passionate travelers exploring the incredible destinations of India.
                   </p>
                   
                   <p style="color: #4a4a4a; font-size: 16px; line-height: 1.6; margin: 0 0 20px;">
@@ -87,14 +87,14 @@ serve(async (req) => {
                   
                   <p style="color: #888888; font-size: 14px; line-height: 1.6; margin: 20px 0 0; text-align: center;">
                     Happy travels! 🌏<br>
-                    The TripSage Team
+                    The TripSage AI Team
                   </p>
                 </div>
                 
                 <!-- Footer -->
                 <div style="background-color: #f8f8f8; padding: 20px 30px; text-align: center; border-top: 1px solid #eee;">
                   <p style="color: #888888; font-size: 12px; margin: 0;">
-                    You received this email because you subscribed to TripSage Newsletter.<br>
+                    You received this email because you subscribed to TripSage AI Newsletter.<br>
                     © ${new Date().getFullYear()} TripSage AI. Made with ❤️ for travelers.
                   </p>
                 </div>

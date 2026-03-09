@@ -55,7 +55,7 @@ export default function SignupPage() {
           toast.error(error.message);
         }
       } else {
-        toast.success("Account created! Welcome to TripSage.");
+        toast.success("Account created! Welcome to TripSage AI.");
         navigate("/");
       }
     } catch (error: any) {

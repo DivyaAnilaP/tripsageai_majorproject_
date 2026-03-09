@@ -124,7 +124,7 @@ serve(async (req) => {
         ? '⚠️ Safety Update' 
         : '📢 Trip Update';
 
-    const smsMessage = `${messagePrefix}\n${senderName} (${senderFamilyName}):\n${content}\n- TripSage Relatives`;
+    const smsMessage = `${messagePrefix}\n${senderName} (${senderFamilyName}):\n${content}\n- TripSage AI Relatives`;
 
     // Format phone numbers
     const phoneNumbers = participants
