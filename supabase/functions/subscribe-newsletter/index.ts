@@ -62,7 +62,7 @@ serve(async (req) => {
               <div style="max-width: 600px; margin: 0 auto; background-color: #ffffff; border-radius: 12px; overflow: hidden; box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);">
                 <!-- Header -->
                 <div style="background: linear-gradient(135deg, #FF6B35 0%, #E85D04 100%); padding: 40px 30px; text-align: center;">
-                  <h1 style="color: #ffffff; margin: 0; font-size: 32px; font-weight: 700;">🧳 TripSage</h1>
+                  <h1 style="color: #ffffff; margin: 0; font-size: 32px; font-weight: 700;">🧳 TripSage AI</h1>
                   <p style="color: rgba(255,255,255,0.9); margin: 10px 0 0; font-size: 16px;">Your AI-Powered Travel Companion</p>
                 </div>
                 
