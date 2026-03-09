@@ -129,9 +129,9 @@ export default function Index() {
       </section>
 
       {/* Stats Section */}
-      <section className="py-12 border-b border-border">
+      <section className="py-8 sm:py-12 border-b border-border">
         <div className="container mx-auto px-4">
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-8">
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-4 sm:gap-8">
             {stats.map((stat, index) => (
               <div key={index} className="text-center">
                 <div className="text-3xl md:text-4xl font-bold text-gradient-primary mb-1">
