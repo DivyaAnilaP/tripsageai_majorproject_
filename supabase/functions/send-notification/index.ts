@@ -158,7 +158,7 @@ serve(async (req) => {
     }
 
     const senderName = membership.display_name || 'A group member';
-    const smsMessage = `${title}\n${senderName}: ${message}\n- TripSage`;
+    const smsMessage = `${title}\n${senderName}: ${message}\n- TripSage AI`;
 
     const phoneNumbers = members
       ?.map(m => {

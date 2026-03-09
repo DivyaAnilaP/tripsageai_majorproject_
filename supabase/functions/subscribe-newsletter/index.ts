@@ -94,7 +94,7 @@ serve(async (req) => {
                 <!-- Footer -->
                 <div style="background-color: #f8f8f8; padding: 20px 30px; text-align: center; border-top: 1px solid #eee;">
                   <p style="color: #888888; font-size: 12px; margin: 0;">
-                    You received this email because you subscribed to TripSage Newsletter.<br>
+                    You received this email because you subscribed to TripSage AI Newsletter.<br>
                     © ${new Date().getFullYear()} TripSage AI. Made with ❤️ for travelers.
                   </p>
                 </div>
