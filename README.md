@@ -67,7 +67,7 @@ User-generated reviews with image uploads for authentic travel experiences.
 * **RapidAPI** – flight & train tracking
 * **Resend** – transactional & notification emails
 
-  Unique Features:
+  Novelty:
 
 - Saves 6–10 hours of manual research per trip
 - ersonalized, not templated — adapts to budget (₹), travel style, interests
