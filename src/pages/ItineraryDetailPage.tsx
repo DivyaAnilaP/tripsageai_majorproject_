@@ -23,6 +23,7 @@ import { SharedGroupInviteCode } from "@/components/shared-trip/SharedGroupInvit
 import { JoinSharedGroupDialog } from "@/components/shared-trip/JoinSharedGroupDialog";
 import { CreateFamilyGroup } from "@/components/shared-trip/CreateFamilyGroup";
 import { useAuth } from "@/hooks/useAuth";
+import { NearbyHotels } from "@/components/itinerary/NearbyHotels";
 
 export default function ItineraryDetailPage() {
   const { id } = useParams();
@@ -159,8 +160,9 @@ export default function ItineraryDetailPage() {
         <div className="container mx-auto px-4">
           <div className="max-w-4xl mx-auto">
             <Tabs defaultValue="itinerary" className="space-y-6">
-              <TabsList className="grid w-full grid-cols-3 sm:grid-cols-5 h-auto">
+              <TabsList className="grid w-full grid-cols-3 sm:grid-cols-6 h-auto">
                 <TabsTrigger value="itinerary" className="text-xs sm:text-sm py-2">📋 Itinerary</TabsTrigger>
+                <TabsTrigger value="hotels" className="text-xs sm:text-sm py-2">🏨 Hotels</TabsTrigger>
                 <TabsTrigger value="transport" className="text-xs sm:text-sm py-2">🚆 Transport</TabsTrigger>
                 <TabsTrigger value="relatives" className="text-xs sm:text-sm py-2">👨‍👩‍👧‍👦 Relatives</TabsTrigger>
                 <TabsTrigger value="insights" className="text-xs sm:text-sm py-2">🧠 Insights</TabsTrigger>
@@ -236,6 +238,14 @@ export default function ItineraryDetailPage() {
               {/* Transport Booking */}
               <TabsContent value="transport">
                 <TransportBooking destination={itinerary.destination_name || "Destination"} />
+              </TabsContent>
+
+              {/* Hotels */}
+              <TabsContent value="hotels">
+                <NearbyHotels
+                  hotels={aiExplanation?.hotels || []}
+                  destination={itinerary.destination_name || undefined}
+                />
               </TabsContent>
 
               {/* Relatives Communication - Optional Feature */}
