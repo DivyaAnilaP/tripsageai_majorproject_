@@ -53,6 +53,31 @@ export function TripPlannerForm({ destinations, preSelectedDestination }: TripPl
   const duration = startDate && endDate ? differenceInDays(endDate, startDate) + 1 : 0;
 
   const [listening, setListening] = useState(false);
+  const [voiceLang, setVoiceLang] = useState<string>("en-IN");
+  const [translating, setTranslating] = useState(false);
+
+  const voiceLanguages = [
+    { code: "en-IN", label: "English", short: "EN" },
+    { code: "hi-IN", label: "हिन्दी Hindi", short: "हि" },
+    { code: "te-IN", label: "తెలుగు Telugu", short: "తె" },
+    { code: "ta-IN", label: "தமிழ் Tamil", short: "த" },
+    { code: "kn-IN", label: "ಕನ್ನಡ Kannada", short: "ಕ" },
+    { code: "ml-IN", label: "മലയാളം Malayalam", short: "മ" },
+  ];
+
+  const applyTranscript = (transcript: string) => {
+    setFormData((prev) => ({
+      ...prev,
+      description: prev.description ? `${prev.description} ${transcript}` : transcript,
+    }));
+    const lower = transcript.toLowerCase();
+    const match = destinations.find((d) => lower.includes(d.name.toLowerCase()));
+    if (match) {
+      setFormData((prev) => ({ ...prev, destination: match.id }));
+      toast.success(`Destination set to ${match.name}`);
+    }
+  };
+
   const startVoiceInput = () => {
     const SR = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
     if (!SR) {
@@ -60,25 +85,38 @@ export function TripPlannerForm({ destinations, preSelectedDestination }: TripPl
       return;
     }
     const recognition = new SR();
-    recognition.lang = "en-IN";
+    recognition.lang = voiceLang;
     recognition.interimResults = false;
     recognition.continuous = false;
     recognition.onstart = () => {
       setListening(true);
-      toast.info("Listening… speak your trip preferences");
+      const lang = voiceLanguages.find((l) => l.code === voiceLang)?.label || "your language";
+      toast.info(`Listening in ${lang}…`);
     };
-    recognition.onresult = (event: any) => {
+    recognition.onresult = async (event: any) => {
       const transcript = event.results[0][0].transcript;
-      setFormData((prev) => ({
-        ...prev,
-        description: prev.description ? `${prev.description} ${transcript}` : transcript,
-      }));
-      // Try to auto-match a destination
-      const lower = transcript.toLowerCase();
-      const match = destinations.find((d) => lower.includes(d.name.toLowerCase()));
-      if (match) {
-        setFormData((prev) => ({ ...prev, destination: match.id }));
-        toast.success(`Destination set to ${match.name}`);
+      // If non-English, translate via edge function
+      if (!voiceLang.startsWith("en")) {
+        try {
+          setTranslating(true);
+          toast.info("Translating to English…");
+          const sourceLanguage = voiceLang.split("-")[0];
+          const { data, error } = await supabase.functions.invoke("translate-voice", {
+            body: { text: transcript, sourceLanguage },
+          });
+          if (error) throw error;
+          const translated = (data?.translated || transcript).trim();
+          applyTranscript(translated);
+          toast.success("Translated and added");
+        } catch (e: any) {
+          console.error(e);
+          toast.error("Translation failed. Added original text.");
+          applyTranscript(transcript);
+        } finally {
+          setTranslating(false);
+        }
+      } else {
+        applyTranscript(transcript);
       }
     };
     recognition.onerror = () => toast.error("Couldn't capture voice. Please try again.");
