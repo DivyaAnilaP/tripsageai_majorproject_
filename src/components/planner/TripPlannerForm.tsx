@@ -155,7 +155,8 @@ export function TripPlannerForm({ destinations, preSelectedDestination }: TripPl
           .update({ 
             ai_explanation: {
               transport: aiResponse.transport,
-              explanation: aiResponse.explanation
+              explanation: aiResponse.explanation,
+              hotels: aiResponse.hotels || [],
             }
           })
           .eq("id", itinerary.id);
