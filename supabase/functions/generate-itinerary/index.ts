@@ -136,27 +136,65 @@ serve(async (req) => {
       `${destination} famous tourist landmark India`;
 
     /* ================= ORIGINAL PROMPT (UNCHANGED) ================= */
-    const prompt = `You are an expert AI travel planner specializing in India. Create a detailed ${duration}-day travel itinerary for ${destination}, India.
+    const prompt = `You are an expert AI travel planner specializing in India tourism. Generate a COMPLETE, DETAILED ${duration}-day itinerary for ${destination}, India. Do NOT return empty arrays — every day MUST contain 4-6 real activities with real Indian place names, local food, and approximate costs in INR.
 
 TRAVELER PROFILE:
 - Travel Style: ${travelStyle || "balanced"}
-- Budget: ₹${budget || 25000}
+- Total Budget: ₹${budget || 25000}
 - Start Date: ${startDate}
 - Interests: ${interests?.join(", ") || "cultural exploration, local cuisine, sightseeing"}
 
-DEEP LEARNING ANALYSIS REQUIRED:
-Analyze the destination using pattern recognition to identify:
-1. Optimal time allocation based on crowd patterns and weather
-2. Activity sequencing that minimizes travel time
-3. Budget optimization using local knowledge
-4. Cultural sensitivity factors
-
-Generate a comprehensive JSON response with this EXACT structure:
+Return ONLY valid JSON in EXACTLY this shape (fill every field — no empty arrays):
 {
-  "days": [],
-  "transport": {},
-  "explanation": {}
-}`;
+  "days": [
+    {
+      "dayNumber": 1,
+      "title": "Arrival & Old City Exploration",
+      "description": "Short 1-2 sentence theme for the day",
+      "activities": [
+        {
+          "time": "09:00",
+          "title": "Visit <real landmark in ${destination}>",
+          "description": "What the traveler will see/do (2-3 sentences)",
+          "location": "Specific place, ${destination}",
+          "category": "sightseeing|food|adventure|spiritual|shopping|transport",
+          "duration_minutes": 120,
+          "cost": 500
+        }
+      ]
+    }
+  ],
+  "hotels": [
+    {
+      "name": "Real or representative hotel name in ${destination}",
+      "category": "Budget|Mid-range|Luxury",
+      "price_per_night": 2500,
+      "rating": 4.2,
+      "area": "Neighborhood in ${destination}",
+      "highlights": ["WiFi", "Breakfast", "Near main attractions"],
+      "booking_query": "${destination} hotels"
+    }
+  ],
+  "transport": {
+    "how_to_reach": "Best way to reach ${destination} (train/flight/road)",
+    "local_transport": "Auto/cab/metro options inside ${destination}",
+    "estimated_cost": 3000
+  },
+  "explanation": {
+    "reasoning": "Why this itinerary fits the traveler's style & budget",
+    "highlights": ["Top 3-5 must-do experiences"],
+    "tips": ["Practical local tips, dress code, etiquette, scams to avoid"],
+    "best_food": ["Must-try local dishes with restaurant suggestions"]
+  }
+}
+
+RULES:
+- Generate exactly ${duration} day objects, dayNumber from 1 to ${duration}.
+- Every day must have 4-6 activities. NEVER leave activities empty.
+- Use real Indian place names known for ${destination}. If destination is small/lesser-known, include nearby attractions within 50km.
+- Include at least 4 hotel suggestions across budget tiers.
+- All costs in INR (numeric, no currency symbol).
+- Return JSON only, no markdown, no commentary.`;
 
     /* ================= AI CALL (UNCHANGED) ================= */
     const response = await fetch(
@@ -169,15 +207,17 @@ Generate a comprehensive JSON response with this EXACT structure:
         },
         body: JSON.stringify({
           model: "google/gemini-3-flash-preview",
+          response_format: { type: "json_object" },
           messages: [
             {
               role: "system",
               content:
-                "You are a travel planning AI expert specializing in India. Always respond with valid JSON only.",
+                "You are an expert India travel planner. ALWAYS return a fully populated JSON itinerary — never empty arrays. Cover every Indian destination including remote ones using nearby attractions when needed.",
             },
             { role: "user", content: prompt },
           ],
-          temperature: 0.7,
+          temperature: 0.8,
+          max_tokens: 8000,
         }),
       }
     );
