@@ -416,16 +416,31 @@ export function TripPlannerForm({ destinations, preSelectedDestination }: TripPl
         <div className="space-y-2">
           <div className="flex items-center justify-between">
             <Label htmlFor="description">Any special requests? (optional)</Label>
-            <Button
-              type="button"
-              variant={listening ? "default" : "outline"}
-              size="sm"
-              onClick={startVoiceInput}
-              className="gap-2"
-            >
-              {listening ? <MicOff className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
-              {listening ? "Listening…" : "Speak"}
-            </Button>
+            <div className="flex items-center gap-2">
+              <Select value={voiceLang} onValueChange={setVoiceLang}>
+                <SelectTrigger className="h-9 w-[140px]">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {voiceLanguages.map((l) => (
+                    <SelectItem key={l.code} value={l.code}>
+                      {l.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <Button
+                type="button"
+                variant={listening ? "default" : "outline"}
+                size="sm"
+                onClick={startVoiceInput}
+                disabled={listening || translating}
+                className="gap-2"
+              >
+                {listening ? <MicOff className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
+                {listening ? "Listening…" : translating ? "Translating…" : "Speak"}
+              </Button>
+            </div>
           </div>
           <Textarea
             id="description"
@@ -435,7 +450,7 @@ export function TripPlannerForm({ destinations, preSelectedDestination }: TripPl
             rows={3}
           />
           <p className="text-xs text-muted-foreground">
-            🎙️ Tap "Speak" to describe your trip in your own words — works in English & Indian English.
+            🎙️ Choose your language and tap "Speak". Supports Hindi, Telugu, Tamil, Kannada, Malayalam & English — auto-translated to English for the AI.
           </p>
         </div>
 
