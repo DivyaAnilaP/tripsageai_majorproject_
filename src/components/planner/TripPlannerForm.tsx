@@ -10,7 +10,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Slider } from "@/components/ui/slider";
-import { CalendarIcon, Sparkles, Loader2, MapPin, IndianRupee, Users } from "lucide-react";
+import { CalendarIcon, Sparkles, Loader2, MapPin, IndianRupee, Users, Mic, MicOff } from "lucide-react";
 import { format, differenceInDays, addDays } from "date-fns";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/hooks/useAuth";
@@ -51,6 +51,40 @@ export function TripPlannerForm({ destinations, preSelectedDestination }: TripPl
   });
 
   const duration = startDate && endDate ? differenceInDays(endDate, startDate) + 1 : 0;
+
+  const [listening, setListening] = useState(false);
+  const startVoiceInput = () => {
+    const SR = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
+    if (!SR) {
+      toast.error("Voice input is not supported in this browser. Try Chrome.");
+      return;
+    }
+    const recognition = new SR();
+    recognition.lang = "en-IN";
+    recognition.interimResults = false;
+    recognition.continuous = false;
+    recognition.onstart = () => {
+      setListening(true);
+      toast.info("Listening… speak your trip preferences");
+    };
+    recognition.onresult = (event: any) => {
+      const transcript = event.results[0][0].transcript;
+      setFormData((prev) => ({
+        ...prev,
+        description: prev.description ? `${prev.description} ${transcript}` : transcript,
+      }));
+      // Try to auto-match a destination
+      const lower = transcript.toLowerCase();
+      const match = destinations.find((d) => lower.includes(d.name.toLowerCase()));
+      if (match) {
+        setFormData((prev) => ({ ...prev, destination: match.id }));
+        toast.success(`Destination set to ${match.name}`);
+      }
+    };
+    recognition.onerror = () => toast.error("Couldn't capture voice. Please try again.");
+    recognition.onend = () => setListening(false);
+    recognition.start();
+  };
 
   const handleGenerateItinerary = async () => {
     if (!user) {
@@ -342,7 +376,19 @@ export function TripPlannerForm({ destinations, preSelectedDestination }: TripPl
 
         {/* Description */}
         <div className="space-y-2">
-          <Label htmlFor="description">Any special requests? (optional)</Label>
+          <div className="flex items-center justify-between">
+            <Label htmlFor="description">Any special requests? (optional)</Label>
+            <Button
+              type="button"
+              variant={listening ? "default" : "outline"}
+              size="sm"
+              onClick={startVoiceInput}
+              className="gap-2"
+            >
+              {listening ? <MicOff className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
+              {listening ? "Listening…" : "Speak"}
+            </Button>
+          </div>
           <Textarea
             id="description"
             placeholder="Tell us about your preferences, must-see places, dietary requirements..."
@@ -350,6 +396,9 @@ export function TripPlannerForm({ destinations, preSelectedDestination }: TripPl
             onChange={(e) => setFormData({ ...formData, description: e.target.value })}
             rows={3}
           />
+          <p className="text-xs text-muted-foreground">
+            🎙️ Tap "Speak" to describe your trip in your own words — works in English & Indian English.
+          </p>
         </div>
 
         <Button
