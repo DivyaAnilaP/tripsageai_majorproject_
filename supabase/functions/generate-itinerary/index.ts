@@ -130,6 +130,13 @@ serve(async (req) => {
       startDate,
     } = await req.json();
 
+    if (!destination || !duration) {
+      return new Response(
+        JSON.stringify({ error: "destination and duration are required" }),
+        { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+
     /* ===== ONLY IMAGE FIX (NEW) ===== */
     const imageQuery =
       landmarkMap[destination] ??
@@ -196,39 +203,78 @@ RULES:
 - All costs in INR (numeric, no currency symbol).
 - Return JSON only, no markdown, no commentary.`;
 
-    /* ================= AI CALL (UNCHANGED) ================= */
-    const response = await fetch(
-      "https://ai.gateway.lovable.dev/v1/chat/completions",
-      {
+    /* ================= AI CALL with retry & validation ================= */
+    const callAI = async (modelName: string, extraInstr = "") => {
+      const resp = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
           Authorization: `Bearer ${Deno.env.get("LOVABLE_API_KEY")}`,
         },
         body: JSON.stringify({
-          model: "google/gemini-3-flash-preview",
+          model: modelName,
           response_format: { type: "json_object" },
           messages: [
             {
               role: "system",
               content:
-                "You are an expert India travel planner. ALWAYS return a fully populated JSON itinerary — never empty arrays. Cover every Indian destination including remote ones using nearby attractions when needed.",
+                "You are an expert India travel planner. ALWAYS return a fully populated JSON itinerary — never empty arrays. Cover every Indian destination including remote ones; use nearby attractions when needed. Be factually accurate with Indian place names.",
             },
-            { role: "user", content: prompt },
+            { role: "user", content: prompt + (extraInstr ? `\n\nIMPORTANT: ${extraInstr}` : "") },
           ],
-          temperature: 0.8,
+          temperature: 0.7,
           max_tokens: 8000,
         }),
+      });
+      const d = await resp.json();
+      return d.choices?.[0]?.message?.content || "{}";
+    };
+
+    const tryParse = (raw: string): any => {
+      const m = raw.match(/\{[\s\S]*\}/);
+      if (!m) return null;
+      try { return JSON.parse(m[0]); } catch { return null; }
+    };
+
+    const isValid = (it: any): boolean => {
+      if (!it || !Array.isArray(it.days) || it.days.length === 0) return false;
+      // Every day must have at least 3 activities with title + location
+      for (const day of it.days) {
+        const acts = day?.activities;
+        if (!Array.isArray(acts) || acts.length < 3) return false;
+        const bad = acts.some((a: any) =>
+          !a || typeof a.title !== "string" || a.title.trim().length < 3
+        );
+        if (bad) return false;
       }
-    );
+      return true;
+    };
 
-    const data = await response.json();
-    const content = data.choices?.[0]?.message?.content || "{}";
+    let itinerary: any = null;
+    let raw = await callAI("google/gemini-3-flash-preview");
+    itinerary = tryParse(raw);
 
-    const jsonMatch = content.match(/\{[\s\S]*\}/);
-    const itinerary = jsonMatch
-      ? JSON.parse(jsonMatch[0])
-      : { days: [], explanation: {} };
+    if (!isValid(itinerary)) {
+      // Retry once with stronger model + reinforced instruction
+      raw = await callAI(
+        "google/gemini-2.5-pro",
+        "Previous attempt returned empty/incomplete data. Generate ALL days, each with 4-6 real activities at real places. Do not return placeholder text."
+      );
+      const retry = tryParse(raw);
+      if (isValid(retry)) itinerary = retry;
+    }
+
+    if (!isValid(itinerary)) {
+      return new Response(
+        JSON.stringify({ error: "AI failed to generate a complete itinerary. Please try again." }),
+        { status: 502, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+
+    // Sanity-fill optional sections
+    if (!itinerary.hotels || !Array.isArray(itinerary.hotels)) itinerary.hotels = [];
+    if (!itinerary.transport) itinerary.transport = {};
+    if (!itinerary.explanation) itinerary.explanation = {};
 
     /* ===== RESPONSE: ONLY ADD imageQuery ===== */
     return new Response(
