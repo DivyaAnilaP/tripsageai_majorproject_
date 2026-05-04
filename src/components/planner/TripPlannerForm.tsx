@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -55,6 +55,8 @@ export function TripPlannerForm({ destinations, preSelectedDestination }: TripPl
   const [listening, setListening] = useState(false);
   const [voiceLang, setVoiceLang] = useState<string>("en-IN");
   const [translating, setTranslating] = useState(false);
+  const mediaRecorderRef = useRef<MediaRecorder | null>(null);
+  const audioChunksRef = useRef<Blob[]>([]);
 
   const voiceLanguages = [
     { code: "en-IN", label: "English", short: "EN" },
@@ -78,7 +80,88 @@ export function TripPlannerForm({ destinations, preSelectedDestination }: TripPl
     }
   };
 
+  const blobToBase64 = (blob: Blob): Promise<string> =>
+    new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        const result = reader.result as string;
+        resolve(result.split(",")[1] || "");
+      };
+      reader.onerror = reject;
+      reader.readAsDataURL(blob);
+    });
+
+  const startAudioRecording = async () => {
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const mimeType = MediaRecorder.isTypeSupported("audio/webm;codecs=opus")
+        ? "audio/webm;codecs=opus"
+        : "audio/webm";
+      const recorder = new MediaRecorder(stream, { mimeType });
+      audioChunksRef.current = [];
+      recorder.ondataavailable = (e) => {
+        if (e.data.size > 0) audioChunksRef.current.push(e.data);
+      };
+      recorder.onstop = async () => {
+        stream.getTracks().forEach((t) => t.stop());
+        setListening(false);
+        const blob = new Blob(audioChunksRef.current, { type: mimeType });
+        if (blob.size < 500) {
+          toast.error("No audio captured. Please try again.");
+          return;
+        }
+        try {
+          setTranslating(true);
+          toast.info("Transcribing & translating…");
+          const audioBase64 = await blobToBase64(blob);
+          const sourceLanguage = voiceLang.split("-")[0];
+          const { data, error } = await supabase.functions.invoke("translate-voice", {
+            body: { audioBase64, mimeType, sourceLanguage },
+          });
+          if (error) throw error;
+          const translated = (data?.translated || "").trim();
+          if (!translated) {
+            toast.error("Could not understand audio. Please speak clearly.");
+            return;
+          }
+          applyTranscript(translated);
+          if (data?.transcript) {
+            toast.success(`Heard: "${data.transcript.slice(0, 50)}…"`);
+          } else {
+            toast.success("Translated and added");
+          }
+        } catch (e: any) {
+          console.error(e);
+          toast.error("Transcription failed. Please try again.");
+        } finally {
+          setTranslating(false);
+        }
+      };
+      mediaRecorderRef.current = recorder;
+      recorder.start();
+      setListening(true);
+      const lang = voiceLanguages.find((l) => l.code === voiceLang)?.label || "your language";
+      toast.info(`Recording in ${lang}… Tap Stop when done.`);
+    } catch (e) {
+      console.error(e);
+      toast.error("Microphone permission denied.");
+    }
+  };
+
+  const stopAudioRecording = () => {
+    if (mediaRecorderRef.current && mediaRecorderRef.current.state !== "inactive") {
+      mediaRecorderRef.current.stop();
+    }
+  };
+
   const startVoiceInput = () => {
+    // For non-English, record actual audio and send to Gemini (much more accurate
+    // for Indian languages than the browser's Web Speech API).
+    if (!voiceLang.startsWith("en")) {
+      startAudioRecording();
+      return;
+    }
+
     const SR = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
     if (!SR) {
       toast.error("Voice input is not supported in this browser. Try Chrome.");
@@ -90,34 +173,11 @@ export function TripPlannerForm({ destinations, preSelectedDestination }: TripPl
     recognition.continuous = false;
     recognition.onstart = () => {
       setListening(true);
-      const lang = voiceLanguages.find((l) => l.code === voiceLang)?.label || "your language";
-      toast.info(`Listening in ${lang}…`);
+      toast.info("Listening in English…");
     };
-    recognition.onresult = async (event: any) => {
+    recognition.onresult = (event: any) => {
       const transcript = event.results[0][0].transcript;
-      // If non-English, translate via edge function
-      if (!voiceLang.startsWith("en")) {
-        try {
-          setTranslating(true);
-          toast.info("Translating to English…");
-          const sourceLanguage = voiceLang.split("-")[0];
-          const { data, error } = await supabase.functions.invoke("translate-voice", {
-            body: { text: transcript, sourceLanguage },
-          });
-          if (error) throw error;
-          const translated = (data?.translated || transcript).trim();
-          applyTranscript(translated);
-          toast.success("Translated and added");
-        } catch (e: any) {
-          console.error(e);
-          toast.error("Translation failed. Added original text.");
-          applyTranscript(transcript);
-        } finally {
-          setTranslating(false);
-        }
-      } else {
-        applyTranscript(transcript);
-      }
+      applyTranscript(transcript);
     };
     recognition.onerror = () => toast.error("Couldn't capture voice. Please try again.");
     recognition.onend = () => setListening(false);
@@ -433,12 +493,12 @@ export function TripPlannerForm({ destinations, preSelectedDestination }: TripPl
                 type="button"
                 variant={listening ? "default" : "outline"}
                 size="sm"
-                onClick={startVoiceInput}
-                disabled={listening || translating}
+                onClick={listening ? stopAudioRecording : startVoiceInput}
+                disabled={translating}
                 className="gap-2"
               >
                 {listening ? <MicOff className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
-                {listening ? "Listening…" : translating ? "Translating…" : "Speak"}
+                {listening ? "Stop" : translating ? "Translating…" : "Speak"}
               </Button>
             </div>
           </div>

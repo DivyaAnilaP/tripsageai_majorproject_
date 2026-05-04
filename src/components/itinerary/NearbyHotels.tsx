@@ -30,9 +30,8 @@ export function NearbyHotels({ hotels, destination }: NearbyHotelsProps) {
     );
   }
 
-  const buildLink = (provider: "booking" | "makemytrip" | "agoda", h: HotelItem) => {
+  const buildLink = (provider: "makemytrip" | "agoda", h: HotelItem) => {
     const q = encodeURIComponent(h.booking_query || `${h.name} ${destination || ""}`);
-    if (provider === "booking") return `https://www.booking.com/searchresults.html?ss=${q}`;
     if (provider === "makemytrip")
       return `https://www.makemytrip.com/hotels/hotel-listing/?searchText=${q}`;
     return `https://www.agoda.com/search?q=${q}`;
@@ -92,11 +91,6 @@ export function NearbyHotels({ hotels, destination }: NearbyHotelsProps) {
               )}
 
               <div className="flex flex-wrap gap-2 pt-2 border-t">
-                <Button asChild size="sm" variant="outline" className="text-xs gap-1">
-                  <a href={buildLink("booking", h)} target="_blank" rel="noopener noreferrer">
-                    Booking <ExternalLink className="h-3 w-3" />
-                  </a>
-                </Button>
                 <Button asChild size="sm" variant="outline" className="text-xs gap-1">
                   <a href={buildLink("makemytrip", h)} target="_blank" rel="noopener noreferrer">
                     MakeMyTrip <ExternalLink className="h-3 w-3" />
