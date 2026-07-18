@@ -73,7 +73,6 @@ export default function ProfilePage() {
         .update({
           full_name: data.full_name,
           phone_number: cleanPhone || null,
-          phone_verified: cleanPhone ? true : false,
         })
         .eq('user_id', user!.id);
 
